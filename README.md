@@ -11,7 +11,7 @@ around or left in the middle and each player acts on their turn.
 It never sees the cards: at a showdown the table tells it who won each pot. No ads, no accounts, no
 network access. Games are saved on the phone.
 
-Kotlin and Jetpack Compose. Minimum Android 8.0. Version 0.5.0 (build 7). MIT licence.
+Kotlin and Jetpack Compose. Minimum Android 8.0. Version 0.5.1 (build 8). MIT licence.
 
 ## What it does
 
