@@ -60,8 +60,9 @@ import com.xern.xrnchips.data.SavedGame
 import com.xern.xrnchips.data.Settings
 import com.xern.xrnchips.data.Step
 import com.xern.xrnchips.data.Store
+import com.xern.xrnchips.domain.GameState
 import com.xern.xrnchips.domain.Phase
-import com.xern.xrnchips.domain.Street
+import com.xern.xrnchips.domain.grouped
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -291,12 +292,18 @@ fun LoadScreen(store: Store, onBack: () -> Unit, onPlay: (SavedGame) -> Unit) {
     }
 }
 
-private fun streetName(street: Street): String = when (street) {
-    Street.PREFLOP -> "Preflop"
-    Street.FLOP -> "Flop"
-    Street.TURN -> "Turn"
-    Street.RIVER -> "River"
+/** What a saved game's card shows about the hand, as label and value, amounts grouped as on the table. */
+internal fun handFacts(state: GameState): List<Pair<String, String>> = buildList {
+    add("Street" to if (state.phase == Phase.GAME_OVER) "Finished" else streetTitle(state.street))
+    add("Pot" to state.pot.grouped())
+    add("BB" to state.level.big.grouped())
+    add("SB" to state.level.small.grouped())
+    if (state.level.ante > 0) add("Ante" to state.level.ante.grouped())
+    add("Hand" to state.hand.grouped())
 }
+
+/** Every player's stack on a saved game's card. */
+internal fun stackFacts(state: GameState): List<Pair<String, String>> = state.players.map { it.name to it.chips.grouped() }
 
 @Composable
 private fun SaveCard(save: SavedGame, onPlay: () -> Unit, onDelete: () -> Unit) {
@@ -312,16 +319,11 @@ private fun SaveCard(save: SavedGame, onPlay: () -> Unit, onDelete: () -> Unit) 
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Ink.Surface).padding(16.dp)) {
             Column(Modifier.weight(1f)) {
-                Fact("Street", if (state.phase == Phase.GAME_OVER) "Finished" else streetName(state.street))
-                Fact("Pot", state.pot.toString())
-                Fact("BB", state.level.big.toString())
-                Fact("SB", state.level.small.toString())
-                if (state.level.ante > 0) Fact("Ante", state.level.ante.toString())
-                Fact("Hand", state.hand.toString())
+                handFacts(state).forEach { (label, value) -> Fact(label, value) }
             }
             Spacer(Modifier.width(30.dp))
             Column(Modifier.weight(1f)) {
-                state.players.forEach { Fact(it.name, it.chips.toString()) }
+                stackFacts(state).forEach { (name, chips) -> Fact(name, chips) }
             }
         }
         Spacer(Modifier.height(14.dp))
