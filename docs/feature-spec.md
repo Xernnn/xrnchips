@@ -267,7 +267,8 @@ street, pot, blinds, ante if any, hand number, and every player's stack. **Play*
 table where it stopped, with its Undo history. **Delete** asks first. The bin (top right) deletes
 all of them, autosave included, after asking.
 
-The autosave is rewritten after every move and when the app goes to the background.
+The autosave is rewritten after every move, when the clock is paused or resumed, when the table
+is left and when the app goes to the background.
 
 ## Settings
 
