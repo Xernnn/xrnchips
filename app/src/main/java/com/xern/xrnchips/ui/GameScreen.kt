@@ -112,7 +112,7 @@ sealed interface Sheet {
     data object Raise : Sheet
     data object Manage : Sheet
     data class Seat(val seat: Int) : Sheet
-    data class Ask(val title: String, val text: String, val back: Sheet?, val run: () -> Unit) : Sheet
+    data class Ask(val title: String, val back: Sheet?, val run: () -> Unit) : Sheet
 }
 
 private const val DOUBLE_TAP_MILLIS = 350L
@@ -133,7 +133,7 @@ fun GameScreen(model: TableModel, settings: Settings, onSettings: () -> Unit, on
     BackHandler { sheet = if (sheet == null && betting) Sheet.Menu else null }
 
     fun askUndo(back: Sheet?) {
-        sheet = Sheet.Ask("Undo?", "The last move will be taken back.", back) { model.undo() }
+        sheet = Sheet.Ask("Undo last move?", back) { model.undo() }
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -220,10 +220,10 @@ fun GameScreen(model: TableModel, settings: Settings, onSettings: () -> Unit, on
                     onSettings()
                 },
                 onRestart = {
-                    sheet = Sheet.Ask("Restart?", "The game starts over with the players and chips it began with.", Sheet.Menu) { model.restart() }
+                    sheet = Sheet.Ask("Restart this game?", Sheet.Menu) { model.restart() }
                 },
                 onExit = {
-                    sheet = Sheet.Ask("Exit?", "You go back to the start screen. The game stays under Load as the autosave.", Sheet.Menu) { onExit() }
+                    sheet = Sheet.Ask("Exit to the start screen?", Sheet.Menu) { onExit() }
                 },
                 onClose = { sheet = null },
             )
@@ -272,7 +272,6 @@ fun GameScreen(model: TableModel, settings: Settings, onSettings: () -> Unit, on
             )
             is Sheet.Ask -> Confirm(
                 title = open.title,
-                text = open.text,
                 onConfirm = {
                     sheet = null
                     open.run()

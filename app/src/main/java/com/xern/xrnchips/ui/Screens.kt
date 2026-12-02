@@ -276,8 +276,7 @@ fun LoadScreen(store: Store, onBack: () -> Unit, onPlay: (SavedGame) -> Unit) {
         }
         deleting?.let { id ->
             Confirm(
-                "Delete?",
-                "This saved game will be lost.",
+                "Delete this saved game?",
                 onConfirm = {
                     store.delete(id)
                     deleting = null
@@ -287,8 +286,7 @@ fun LoadScreen(store: Store, onBack: () -> Unit, onPlay: (SavedGame) -> Unit) {
         }
         if (deletingAll) {
             Confirm(
-                "Delete all?",
-                "Every saved game will be deleted.",
+                "Delete all saved games?",
                 onConfirm = {
                     store.deleteAll()
                     deletingAll = false
