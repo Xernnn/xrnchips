@@ -94,7 +94,6 @@ import kotlin.math.roundToInt
 fun DealerDialog(game: GameState, feltIndex: Int, onPick: (Int) -> Unit, onRandom: () -> Unit) {
     Modal {
         Text("Dealer", style = type(30, FontWeight.ExtraBold))
-        Text("Pick who deals the first hand.", style = type(16, color = Ink.Dim))
         Spacer(Modifier.height(16.dp))
         SeatMap(feltIndex) { seat ->
             game.player(seat)?.let { player -> SeatButton(player.name, onClick = { onPick(seat) }) }
