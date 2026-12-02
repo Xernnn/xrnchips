@@ -60,10 +60,11 @@ fun ChipsRoot(model: TableModel) {
         stack += Screen.SETUP
     }
 
-    // A table with no game behind it is what a restarted process leaves: start over from the menu.
+    // A table with no game behind it is what Android leaves when it ends the app in the background and
+    // it is opened again: the game goes back on the table. With none to put back, the app starts at the menu.
     val orphaned = Screen.GAME in stack && model.game == null
-    LaunchedEffect(orphaned) { if (orphaned) home() }
-    val current = if (orphaned) Screen.START else stack.last()
+    LaunchedEffect(orphaned) { if (orphaned) model.reopen { back -> if (!back) home() } }
+    val current = stack.last()
 
     ChipsTheme(settings) {
         Box(Modifier.fillMaxSize().background(Ink.Black)) {

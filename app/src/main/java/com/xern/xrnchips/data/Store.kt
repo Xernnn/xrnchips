@@ -2,6 +2,8 @@ package com.xern.xrnchips.data
 
 import com.xern.xrnchips.domain.GameSetup
 import com.xern.xrnchips.domain.GameState
+import com.xern.xrnchips.domain.tick
+import com.xern.xrnchips.domain.withLedger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.KSerializer
@@ -47,6 +49,15 @@ data class SavedGame(
     val state: GameState,
     val history: List<GameState> = emptyList(),
 )
+
+/**
+ * The game as it stands [now]: its clock has run on by the time since it was written, as it runs
+ * while the app is left with the table open. A phone clock set back counts no time.
+ */
+fun SavedGame.stateAt(now: Long): GameState {
+    val away = (now - savedAt).coerceAtLeast(0) / 1000
+    return state.withLedger().tick(away.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+}
 
 /**
  * Everything the app keeps, as small JSON files in its private folder: the settings, the Play
@@ -95,6 +106,9 @@ class Store(
 
     fun autosave(state: GameState, history: List<GameState>) =
         put(SavedGame(AUTOSAVE, System.currentTimeMillis(), auto = true, state = state, history = history.takeLast(KEPT_HISTORY)))
+
+    /** Hands [done] the autosave on [disk], so one asked for as the app opens comes once the saves are read. */
+    fun autosaved(done: (SavedGame?) -> Unit) = disk.execute { done(_saves.value.firstOrNull { it.auto }) }
 
     /** [done] is told on [disk] whether the game reached the disk, so "saved" is said only once it has. */
     fun save(state: GameState, history: List<GameState>, done: (Boolean) -> Unit = {}) {

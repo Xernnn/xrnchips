@@ -1,15 +1,21 @@
 package com.xern.xrnchips.ui
 
 import android.app.Application
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.os.bundleOf
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.xern.xrnchips.ChipsApp
 import com.xern.xrnchips.data.SavedGame
 import com.xern.xrnchips.data.Sfx
+import com.xern.xrnchips.data.stateAt
 import com.xern.xrnchips.domain.BlindLevel
 import com.xern.xrnchips.domain.ElapsedSeconds
 import com.xern.xrnchips.domain.GameSetup
@@ -36,15 +42,30 @@ import com.xern.xrnchips.domain.withLedger
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+
+/**
+ * What goes back on the table when Android has ended the app in the background while it was open,
+ * with what Undo can step back through: the dealer pick as it was, as a game is first autosaved at
+ * its first deal, or else the autosave with the time since it was written counted on its clock.
+ * Null when there is neither.
+ */
+internal fun reopened(dealerPick: GameState?, autosave: SavedGame?, now: Long): Pair<GameState, List<GameState>>? = when {
+    dealerPick != null -> dealerPick to emptyList()
+    autosave != null -> autosave.stateAt(now) to autosave.history
+    else -> null
+}
 
 /**
  * The game on the table. Players' moves go through the rules in the domain package; this class
  * paces the steps the table takes by itself (dealing a street, paying a pot, starting the next
  * hand), keeps what Undo can go back to, runs the level clock and saves after every move.
  */
-class TableModel(app: Application) : AndroidViewModel(app) {
+class TableModel(app: Application, saved: SavedStateHandle) : AndroidViewModel(app) {
     private val chips = app as ChipsApp
     val store get() = chips.store
+    private val main = Handler(Looper.getMainLooper())
+    private val json = Json { ignoreUnknownKeys = true }
 
     var game by mutableStateOf<GameState?>(null)
         private set
@@ -64,7 +85,18 @@ class TableModel(app: Application) : AndroidViewModel(app) {
     private var stepping: Job? = null
     private var notice: Job? = null
 
+    /**
+     * The dealer pick that was open when Android ended the app, from the state Android keeps with
+     * the screens: the autosave still holds the game before it. Used once, by [reopen].
+     */
+    private var dealerPick: GameState? = saved.get<Bundle>(DEALER_PICK)?.getString(STATE)?.let { text ->
+        runCatching { json.decodeFromString(GameState.serializer(), text) }.getOrNull()
+    }
+
     init {
+        saved.setSavedStateProvider(DEALER_PICK) {
+            bundleOf(STATE to game?.takeIf { it.phase == Phase.DEALER }?.let { json.encodeToString(GameState.serializer(), it) })
+        }
         viewModelScope.launch {
             // Counted in real time: the phone holds this loop while the app is left for another.
             val elapsed = ElapsedSeconds(SystemClock.elapsedRealtime())
@@ -86,6 +118,20 @@ class TableModel(app: Application) : AndroidViewModel(app) {
     fun restart() {
         val now = game ?: return
         open(now.restarted(), emptyList())
+    }
+
+    /**
+     * Puts back the table Android ended the app with in the background, as [reopened] has it. [done]
+     * is told, on the main thread, whether there was a game to put back.
+     */
+    fun reopen(done: (Boolean) -> Unit) {
+        store.autosaved { autosave ->
+            main.post {
+                if (game == null) reopened(dealerPick, autosave, System.currentTimeMillis())?.let { (state, past) -> open(state, past) }
+                dealerPick = null
+                done(game != null)
+            }
+        }
     }
 
     fun close() {
@@ -145,7 +191,6 @@ class TableModel(app: Application) : AndroidViewModel(app) {
     /** [done] is told, on the main thread, whether the game reached the disk. False when there's no game. */
     fun save(done: (Boolean) -> Unit): Boolean {
         val now = game ?: return false
-        val main = android.os.Handler(android.os.Looper.getMainLooper())
         store.save(now, history) { ok -> main.post { done(ok) } }
         return true
     }
@@ -269,5 +314,7 @@ class TableModel(app: Application) : AndroidViewModel(app) {
         const val PAYOUT_PAUSE = 1500L
         const val NOTICE_TIME = 2200L
         const val TURN_CUE_DELAY = 300L
+        const val DEALER_PICK = "dealerPick"
+        const val STATE = "state"
     }
 }

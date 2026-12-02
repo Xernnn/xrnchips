@@ -95,4 +95,19 @@ class StoreTest {
             assertEquals(listOf(true to 7, false to 0), reread.map { it.auto to it.state.hand })
         }
     }
+
+    @Test
+    fun theAutosaveIsHandedOverOnceTheSavesHaveBeenRead() {
+        val disk = Later()
+        Store(folder.root, disk).autosave(game.copy(hand = 3), emptyList())
+        disk.runAll()
+
+        val later = Later()
+        val store = Store(folder.root, later)
+        var handed: SavedGame? = null
+        // Asked as the app opens again, before the saves are read: it has to wait for them.
+        store.autosaved { handed = it }
+        later.runAll()
+        assertEquals(3, handed?.state?.hand)
+    }
 }
