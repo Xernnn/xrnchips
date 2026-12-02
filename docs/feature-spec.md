@@ -112,8 +112,9 @@ into place for each new turn; dialogs and screens fade in.
 ## A hand
 
 **Dealer.** Before the first hand a dialog shows the players at their seats: tap who deals, or
-**Randomize**, which picks one and says who. After every hand the button moves to the next occupied
-seat clockwise.
+**Randomize**, which picks one and says who. Its back arrow, like Back, returns to the Play screen
+and leaves the autosave as it was. After every hand the button moves to the next occupied seat
+clockwise.
 
 **Out of chips.** A hand that leaves someone with nothing stops the game for them to decide. Each
 such player is listed with an amount (the starting stack by default) and two buttons: **Rebuy**
@@ -298,8 +299,9 @@ there is also a soft note each time the turn moves on. All are synthesised by
 
 ## The Back button
 
-Back closes the dialog on top, or goes back one screen. At the table it opens the menu. Dialogs
-that need an answer (dealer, showdown, out of chips, winner) ignore it.
+Back closes the dialog on top, or goes back one screen. At the table it opens the menu, and at the
+dealer pick it returns to the Play screen. Dialogs that need an answer (showdown, out of chips,
+winner) ignore it.
 
 ## Storage
 
