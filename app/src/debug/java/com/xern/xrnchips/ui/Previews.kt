@@ -93,6 +93,11 @@ fun DealerPreview() = Frame {
     DealerDialog(game = waiting, feltIndex = 0, onPick = {}, onRandom = {}, onBack = {})
 }
 
+/** A question before something that can't be undone: the longest of them, with its back arrow. */
+@Preview(name = "Confirm", widthDp = 393, heightDp = 852)
+@Composable
+fun ConfirmPreview() = Frame { Confirm("Exit to the start screen?", onConfirm = {}, onClose = {}, onBack = {}) }
+
 /** A store in a throwaway folder, holding the same made-up players. */
 @Composable
 private fun previewStore(): Store = remember {
