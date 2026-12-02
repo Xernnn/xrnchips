@@ -1,10 +1,10 @@
 # Status
 
-Version 0.5.1 (build 8), on the phone. Unit tests last run on 27 November 2026.
+Version 0.5.1 (build 8), on the phone. Unit tests last run on 2 December 2026.
 
 ## What has been tested
 
-**Unit tests** (`./gradlew :app:testDebugUnitTest`, 40 tests, all passing).
+**Unit tests** (`./gradlew :app:testDebugUnitTest`, 42 tests, all passing).
 
 - `EngineTest.sessionMatchesTheReference` replays an eight-hand session that was first played on
   the reference app (see below) with the same seats, stacks and moves. The stacks, bets, pots,
@@ -20,8 +20,16 @@ Version 0.5.1 (build 8), on the phone. Unit tests last run on 27 November 2026.
   chips in side pots, the minutes clock and time away from the app, the clock before the first deal,
   blinds posted from a stack too small for them, and calls and raises capped at what the others can
   match.
-- `StoreTest` covers reading the saved games off the opening thread, and saves and deletes made
-  before that read is done.
+- `RandomPlayTest` plays 1,500 seeded games of random moves, from two to eight players with
+  uneven stacks, antes, pot limit, the big blind ante and both kinds of clock, with players leaving,
+  buying in, topping up and buying back in. After every step it checks that no chip is made or
+  lost, that the results cancel out, that the turn is with someone who can act, that a round
+  closes only when nobody able to bet owes anything, that calls and raises stay within the rules,
+  and that the showdown's pots add up and each has a live winner.
+- `StoreTest` covers a save being on the disk before it is reported saved, a failed write that
+  leaves nothing half written, reading the saved games off the opening thread, and saves and
+  deletes made before that read is done.
+- `LoadFactsTest` checks that a saved game's card under Load groups its amounts as the table does.
 - `LedgerTest` covers settling up: that the payments square everyone, that they are as few as
   possible in a case where pairing the biggest loser with the biggest winner is not, 300 random
   sets of results, and money that still adds up after rounding.
@@ -59,6 +67,9 @@ ante being posted, and the pot-limit cap in the raise dialog.
   not clipped. That includes the two newest, for the blinds going up and for a new turn.
 - Vibration.
 - Screens narrower than 360 dp or with a large font scale.
+- The changes of 2 December 2026 to the screens, the dealer pick's back arrow and the autosave
+  written when the clock is paused and when the table is left, have only been compiled, and the
+  dialog drawn in a preview. They have not been run on a phone or an emulator.
 
 ## Where it differs from the reference
 
