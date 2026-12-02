@@ -79,7 +79,14 @@ fun AppMark(size: Dp, modifier: Modifier = Modifier) {
     }
 }
 
-/** [onContinue] is there while a game is waiting in the autosave. It goes straight back to the table. */
+/**
+ * The game Continue opens: the autosave, unless that game is over. Its winner dialog is all that is
+ * left of it, and it stays under Load.
+ */
+internal fun continuable(saves: List<SavedGame>): SavedGame? =
+    saves.firstOrNull { it.auto }?.takeIf { it.state.phase != Phase.GAME_OVER }
+
+/** [onContinue] is there while an unfinished game is waiting in the autosave. It goes straight back to the table. */
 @Composable
 fun StartScreen(onContinue: (() -> Unit)?, onPlay: () -> Unit, onLoad: () -> Unit, onSettings: () -> Unit, onAbout: () -> Unit) {
     Column(
