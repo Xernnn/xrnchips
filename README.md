@@ -11,7 +11,7 @@ around or left in the middle and each player acts on their turn.
 It never sees the cards: at a showdown the table tells it who won each pot. No ads, no accounts, no
 network access. Games are saved on the phone.
 
-Kotlin and Jetpack Compose. Minimum Android 8.0. Version 0.5.1 (build 8). MIT licence.
+Kotlin and Jetpack Compose. Minimum Android 8.0. Version 0.5.2 (build 9). MIT licence.
 
 ## What it does
 
@@ -60,7 +60,7 @@ phone size.
 ## Build and test
 
 ```sh
-./gradlew :app:testDebugUnitTest      # 40 unit tests
+./gradlew :app:testDebugUnitTest      # 42 unit tests
 ./gradlew :app:assembleDebug          # app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:assembleRelease        # app/build/outputs/apk/release/app-release.apk
@@ -69,7 +69,8 @@ android preview render "?:app" --fqn=com.xern.xrnchips.ui.PreviewsKt.StartPrevie
 
 The tests replay an eight-hand session first played on the app xrnchips is modelled on, and cover
 the raise rule, pot limit, side pots, buying back in, the clock, settling up, the Play screen's
-fields, saved games and the fonts.
+fields, saved games, the Load screen's figures and the fonts. 1,500 games of random moves check
+after every step that no chip is made or lost and that each betting round closes by the rules.
 
 The release build is signed with the build machine's debug key, so it installs over a debug build
 and keeps the saved games. CI runs the unit tests, a debug build and lint on every push to `main`

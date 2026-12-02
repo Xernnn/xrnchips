@@ -89,6 +89,8 @@ class TableModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun close() {
+        // The clock has run on since the last move: the autosave keeps where it stands, as leaving the app does.
+        autosave()
         stepping?.cancel()
         notice?.cancel()
         game = null
@@ -121,8 +123,13 @@ class TableModel(app: Application) : AndroidViewModel(app) {
 
     fun giveUp(seat: Int) = act { it.giveUp(seat) }
 
+    /** A pause is kept like a move, so Continue finds the clock stopped where it was stopped. */
     fun togglePause() {
-        game = game?.togglePause()
+        val now = game ?: return
+        val next = now.togglePause()
+        if (next == now) return
+        game = next
+        autosave()
     }
 
     /** Steps back one move. The level clock keeps the time it has now unless the blinds change with it. */

@@ -89,12 +89,15 @@ import com.xern.xrnchips.domain.settle
 import com.xern.xrnchips.domain.standings
 import kotlin.math.roundToInt
 
-/** Before the first hand: tap the player who deals, or let chance pick. */
+/**
+ * Before the first hand: tap the player who deals, or let chance pick. Nothing has been played
+ * yet, so [onBack] can still take the table back to the Play screen.
+ */
 @Composable
-fun DealerDialog(game: GameState, feltIndex: Int, onPick: (Int) -> Unit, onRandom: () -> Unit) {
-    Modal {
+fun DealerDialog(game: GameState, feltIndex: Int, onPick: (Int) -> Unit, onRandom: () -> Unit, onBack: () -> Unit) {
+    Modal(onDismiss = onBack, tapOutsideCloses = false) {
+        ModalBar(left = { BackIcon(onBack) })
         Text("Dealer", style = type(30, FontWeight.ExtraBold))
-        Text("Pick who deals the first hand.", style = type(16, color = Ink.Dim))
         Spacer(Modifier.height(16.dp))
         SeatMap(feltIndex) { seat ->
             game.player(seat)?.let { player -> SeatButton(player.name, onClick = { onPick(seat) }) }

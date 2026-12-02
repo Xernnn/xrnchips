@@ -118,7 +118,7 @@ sealed interface Sheet {
 private const val DOUBLE_TAP_MILLIS = 350L
 
 @Composable
-fun GameScreen(model: TableModel, settings: Settings, onSettings: () -> Unit, onExit: () -> Unit) {
+fun GameScreen(model: TableModel, settings: Settings, onSettings: () -> Unit, onExit: () -> Unit, onSetup: () -> Unit) {
     val game = model.game ?: return
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     val toast = LocalToast.current
@@ -177,6 +177,7 @@ fun GameScreen(model: TableModel, settings: Settings, onSettings: () -> Unit, on
                     model.dealer(pick.seat)
                     toast("${pick.name} deals first.")
                 },
+                onBack = onSetup,
             )
             Phase.SHOWDOWN -> ShowdownDialog(
                 game = game,
