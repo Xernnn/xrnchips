@@ -85,6 +85,14 @@ fun TablePreview() = Frame {
     }
 }
 
+/** The dealer pick over an empty table, before the first hand. */
+@Preview(name = "Dealer", widthDp = 393, heightDp = 852)
+@Composable
+fun DealerPreview() = Frame {
+    val waiting = newGame(GameSetup(players = players.map { (seat, name) -> SetupPlayer(seat, name) }))
+    DealerDialog(game = waiting, feltIndex = 0, onPick = {}, onRandom = {}, onBack = {})
+}
+
 /** A store in a throwaway folder, holding the same made-up players. */
 @Composable
 private fun previewStore(): Store = remember {

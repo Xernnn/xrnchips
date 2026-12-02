@@ -52,6 +52,14 @@ fun ChipsRoot(model: TableModel) {
         stack += Screen.START
     }
 
+    // Back from the dealer pick: no hand was dealt, so the autosave still holds the game before this one.
+    fun toSetup() {
+        model.close()
+        stack.clear()
+        stack += Screen.START
+        stack += Screen.SETUP
+    }
+
     // A table with no game behind it is what a restarted process leaves: start over from the menu.
     val orphaned = Screen.GAME in stack && model.game == null
     LaunchedEffect(orphaned) { if (orphaned) home() }
@@ -78,7 +86,7 @@ fun ChipsRoot(model: TableModel) {
                         model.start(setup)
                         toTable()
                     })
-                    Screen.GAME -> GameScreen(model, settings, onSettings = { open(Screen.SETTINGS) }, onExit = ::home)
+                    Screen.GAME -> GameScreen(model, settings, onSettings = { open(Screen.SETTINGS) }, onExit = ::home, onSetup = ::toSetup)
                     Screen.LOAD -> LoadScreen(store, onBack = ::back, onPlay = { saved ->
                         model.resume(saved)
                         toTable()
