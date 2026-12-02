@@ -1,6 +1,6 @@
 # Status
 
-Version 0.5.1 (build 8), on the phone. Unit tests last run on 2 December 2026.
+Version 0.5.2 (build 9); 0.5.1 (build 8) on the phone. Unit tests last run on 2 December 2026.
 
 ## What has been tested
 
