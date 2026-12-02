@@ -27,10 +27,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Replay
@@ -212,7 +212,7 @@ fun AboutScreen(onBack: () -> Unit, onLicenses: () -> Unit) {
             Spacer(Modifier.height(14.dp))
             Text("Version ${BuildConfig.VERSION_NAME}", style = type(15, color = Ink.Dim))
             Spacer(Modifier.height(26.dp))
-            PillButton("Licenses", onLicenses, Modifier.fillMaxWidth(), icon = Icons.Filled.MenuBook, height = 60.dp)
+            PillButton("Licenses", onLicenses, Modifier.fillMaxWidth(), icon = Icons.AutoMirrored.Filled.MenuBook, height = 60.dp)
             Spacer(Modifier.height(28.dp))
         }
     }
