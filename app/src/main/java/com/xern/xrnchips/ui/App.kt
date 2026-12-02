@@ -71,7 +71,7 @@ fun ChipsRoot(model: TableModel) {
             Crossfade(targetState = current, animationSpec = tween(220), label = "screen") { screen ->
                 when (screen) {
                     Screen.START -> StartScreen(
-                        onContinue = saves.firstOrNull { it.auto }?.let { autosave ->
+                        onContinue = continuable(saves)?.let { autosave ->
                             {
                                 model.resume(autosave)
                                 toTable()
