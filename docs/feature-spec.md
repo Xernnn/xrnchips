@@ -18,8 +18,8 @@ Amounts are whole chips, shown with thousands separators (`1,037`).
 
 The icon, which stands for the name, and four buttons: **Play** (the Play screen), **Load**,
 **Settings**, **About**.
-While a game is waiting in the autosave there is a fifth on top, **Continue**, which goes straight
-back to its table.
+While an unfinished game is waiting in the autosave there is a fifth on top, **Continue**, which
+goes straight back to its table. A finished game is only under Load.
 
 ## Play screen
 
@@ -217,6 +217,10 @@ Opened from the table. (i) opens the hand rankings; the cross closes it.
 - **Restart** asks first, then starts over with the players, stacks and blinds the game began with.
 - **Exit** asks first, then returns to the start screen. The game stays under Load as the autosave.
 
+Asking first is a question that says what OK does ("Undo last move?", "Restart this game?", "Exit
+to the start screen?"), with OK and a cross. The Play screen's Reset and the Load screen's deletes
+ask the same way.
+
 ## Manage
 
 The eight seats with the players in them.
@@ -269,6 +273,10 @@ all of them, autosave included, after asking.
 
 The autosave is rewritten after every move, when the clock is paused or resumed, when the table
 is left and when the app goes to the background.
+
+When Android ends the app in the background while the table is open, opening it again goes
+straight back to the table: the autosave with its Undo history, its clock run on by the time since
+it was written, or the dealer pick as it was.
 
 ## Settings
 

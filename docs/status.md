@@ -1,10 +1,10 @@
 # Status
 
-Version 0.5.2 (build 9); 0.5.1 (build 8) on the phone. Unit tests last run on 2 December 2026.
+Version 0.5.2 (build 9); 0.5.1 (build 8) on the phone. Unit tests last run on 3 December 2026.
 
 ## What has been tested
 
-**Unit tests** (`./gradlew :app:testDebugUnitTest`, 42 tests, all passing).
+**Unit tests** (`./gradlew :app:testDebugUnitTest`, 53 tests, all passing).
 
 - `EngineTest.sessionMatchesTheReference` replays an eight-hand session that was first played on
   the reference app (see below) with the same seats, stacks and moves. The stacks, bets, pots,
@@ -27,9 +27,13 @@ Version 0.5.2 (build 9); 0.5.1 (build 8) on the phone. Unit tests last run on 2 
   closes only when nobody able to bet owes anything, that calls and raises stay within the rules,
   and that the showdown's pots add up and each has a live winner.
 - `StoreTest` covers a save being on the disk before it is reported saved, a failed write that
-  leaves nothing half written, reading the saved games off the opening thread, and saves and
-  deletes made before that read is done.
+  leaves nothing half written, reading the saved games off the opening thread, saves and deletes
+  made before that read is done, and the autosave asked for as the app opens coming from the disk.
 - `LoadFactsTest` checks that a saved game's card under Load groups its amounts as the table does.
+- `ContinueTest` checks that Continue offers an unfinished autosave and not a finished game.
+- `ReopenTest` covers what goes back on the table after Android ends the app in the background:
+  the autosave with the time away counted on its clock (a level used up, a paused clock, a clock
+  set back, a finished game), the dealer pick rather than the game before it, and nothing kept.
 - `LedgerTest` covers settling up: that the payments square everyone, that they are as few as
   possible in a case where pairing the biggest loser with the biggest winner is not, 300 random
   sets of results, and money that still adds up after rounding.
@@ -70,6 +74,10 @@ ante being posted, and the pot-limit cap in the raise dialog.
 - The changes of 2 December 2026 to the screens, the dealer pick's back arrow and the autosave
   written when the clock is paused and when the table is left, have only been compiled, and the
   dialog drawn in a preview. They have not been run on a phone or an emulator.
+- The changes of 3 December 2026 have not been run on a phone or an emulator either: the table
+  coming back after Android ends the app in the background (what goes back is unit tested; Android
+  recreating the screens is not), Continue left out for a finished game, and the questions without
+  sentences (drawn in previews).
 
 ## Where it differs from the reference
 
@@ -93,8 +101,8 @@ font with it. The differences:
 - Pot limit and the big blind ante are choices on the Play screen that the reference does not
   have, as are showing stacks in big blinds and the sound for a new turn.
 - The player to act is named above the action buttons, and the blinds going up has a sound.
-- The start screen has Continue while an autosave exists, and Reset on the Play screen asks first.
-  The reference resets at once.
+- The start screen has Continue while an unfinished game is in the autosave, and Reset on the Play
+  screen asks first. The reference resets at once.
 - Its own name, icon, colours, typeface, drawings, sounds and wording.
 - No ads, so no Remove Ads button and no Restore Purchase. About has no Feedback, Rate App or
   Privacy Policy links, as there is no store listing and nothing is collected.
