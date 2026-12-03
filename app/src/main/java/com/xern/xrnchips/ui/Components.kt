@@ -242,14 +242,12 @@ fun BackIcon(onClick: () -> Unit) = IconTap(Icons.AutoMirrored.Filled.ArrowBack,
 @Composable
 fun CloseIcon(onClick: () -> Unit) = IconTap(Icons.Filled.Close, "Close", onClick)
 
-/** A question with one answer button. Closing it is the other answer. */
+/** A question with one answer button. Closing it is the other answer. The question says what OK does. */
 @Composable
-fun Confirm(title: String, text: String, onConfirm: () -> Unit, onClose: () -> Unit, onBack: (() -> Unit)? = null) {
+fun Confirm(title: String, onConfirm: () -> Unit, onClose: () -> Unit, onBack: (() -> Unit)? = null) {
     Modal(onDismiss = onClose) {
         ModalBar(left = onBack?.let { { BackIcon(it) } }, right = { CloseIcon(onClose) })
-        Text(title, style = type(26, FontWeight.ExtraBold))
-        Spacer(Modifier.height(6.dp))
-        Text(text, style = type(16, color = Ink.Dim), textAlign = TextAlign.Center)
+        Text(title, style = type(26, FontWeight.ExtraBold), textAlign = TextAlign.Center)
         Spacer(Modifier.height(22.dp))
         PillButton("OK", onConfirm, Modifier.fillMaxWidth(), tone = Tone.DANGER)
     }

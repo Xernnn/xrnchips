@@ -11,7 +11,7 @@ around or left in the middle and each player acts on their turn.
 It never sees the cards: at a showdown the table tells it who won each pot. No ads, no accounts, no
 network access. Games are saved on the phone.
 
-Kotlin and Jetpack Compose. Minimum Android 8.0. Version 0.5.2 (build 9). MIT licence.
+Kotlin and Jetpack Compose. Minimum Android 8.0. Version 0.5.3 (build 10). MIT licence.
 
 ## What it does
 
@@ -35,8 +35,9 @@ Kotlin and Jetpack Compose. Minimum Android 8.0. Version 0.5.2 (build 9). MIT li
   goes broke buys back in or leaves.
 - **Accounts for the whole night:** what everyone paid in and what they hold, and, given the price
   of a stack, who pays whom in the fewest payments.
-- **Saves:** an autosave after every move (Continue on the start screen opens it), and saves you
-  make yourself, each with its Undo history, under Load.
+- **Saves:** an autosave after every move (Continue on the start screen opens an unfinished one, and
+  the table comes back by itself after Android ends the app in the background), and saves you make
+  yourself, each with its Undo history, under Load.
 - **Settings:** vibration, sound and a soft note on each new turn, the hold time, the raise steps,
   stacks in big blinds, and the felt's colour (green, blue, red or slate).
 
@@ -60,7 +61,7 @@ phone size.
 ## Build and test
 
 ```sh
-./gradlew :app:testDebugUnitTest      # 42 unit tests
+./gradlew :app:testDebugUnitTest      # 53 unit tests
 ./gradlew :app:assembleDebug          # app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:assembleRelease        # app/build/outputs/apk/release/app-release.apk
@@ -69,8 +70,9 @@ android preview render "?:app" --fqn=com.xern.xrnchips.ui.PreviewsKt.StartPrevie
 
 The tests replay an eight-hand session first played on the app xrnchips is modelled on, and cover
 the raise rule, pot limit, side pots, buying back in, the clock, settling up, the Play screen's
-fields, saved games, the Load screen's figures and the fonts. 1,500 games of random moves check
-after every step that no chip is made or lost and that each betting round closes by the rules.
+fields, saved games, the Load screen's figures, Continue, the table coming back after Android ends
+the app, and the fonts. 1,500 games of random moves check after every step that no chip is made or
+lost and that each betting round closes by the rules.
 
 The release build is signed with the build machine's debug key, so it installs over a debug build
 and keeps the saved games. CI runs the unit tests, a debug build and lint on every push to `main`

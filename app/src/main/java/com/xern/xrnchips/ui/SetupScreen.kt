@@ -187,8 +187,7 @@ fun SetupScreen(store: Store, feltIndex: Int, onBack: () -> Unit, onStart: (Game
 
         if (resetting) {
             Confirm(
-                "Reset?",
-                "The stacks, blinds, rules and players go back to how a new game starts.",
+                "Reset to the defaults?",
                 onConfirm = {
                     store.updateSetup { GameSetup() }
                     resetting = false
