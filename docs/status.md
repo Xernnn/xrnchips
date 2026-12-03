@@ -1,6 +1,6 @@
 # Status
 
-Version 0.5.3 (build 10); 0.5.2 (build 9) on the phone. Unit tests last run on 3 December 2026.
+Version 0.5.3 (build 10); 0.5.2 (build 9) on the phone. Unit tests last run on 4 December 2026.
 
 ## What has been tested
 
@@ -78,6 +78,10 @@ ante being posted, and the pot-limit cap in the raise dialog.
   coming back after Android ends the app in the background (what goes back is unit tested; Android
   recreating the screens is not), Continue left out for a finished game, and the questions without
   sentences (drawn in previews).
+- The library update of 4 December 2026 (Compose 1.13, Material3 1.5, lifecycle 2.11, Kotlin 2.5,
+  target API 37) has not been run on a phone or an emulator, nor on Android 16 or 17. Every screen
+  and sheet was drawn in a preview before and after and came out the same, and the tests, lint and
+  the release build pass.
 
 ## Where it differs from the reference
 
