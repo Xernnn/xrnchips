@@ -8,7 +8,6 @@ import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.os.bundleOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -95,7 +94,9 @@ class TableModel(app: Application, saved: SavedStateHandle) : AndroidViewModel(a
 
     init {
         saved.setSavedStateProvider(DEALER_PICK) {
-            bundleOf(STATE to game?.takeIf { it.phase == Phase.DEALER }?.let { json.encodeToString(GameState.serializer(), it) })
+            Bundle().apply {
+                putString(STATE, game?.takeIf { it.phase == Phase.DEALER }?.let { json.encodeToString(GameState.serializer(), it) })
+            }
         }
         viewModelScope.launch {
             // Counted in real time: the phone holds this loop while the app is left for another.

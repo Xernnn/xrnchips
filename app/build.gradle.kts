@@ -7,14 +7,17 @@ plugins {
 
 android {
     namespace = "com.xern.xrnchips"
-    compileSdk = 35
+    // Compose 1.13 asks for 37.1 or later.
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "com.xern.xrnchips"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 10
-        versionName = "0.5.3"
+        targetSdk = 37
+        versionCode = 11
+        versionName = "0.5.4"
     }
 
     buildTypes {
