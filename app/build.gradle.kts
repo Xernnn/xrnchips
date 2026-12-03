@@ -15,7 +15,7 @@ android {
     defaultConfig {
         applicationId = "com.xern.xrnchips"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 37
         versionCode = 10
         versionName = "0.5.3"
     }
