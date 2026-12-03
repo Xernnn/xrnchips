@@ -51,6 +51,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -183,8 +184,11 @@ fun RaiseDialog(spec: RaiseSpec, settings: Settings, onConfirm: (Int) -> Unit, o
             )
         }
         Spacer(Modifier.height(8.dp))
+        // The slider shows the amount and reports drags; the amount stays the one thing to set.
+        val slider = remember { SliderState() }
+        slider.value = if (span <= 0) 1f else (amount - spec.min).toFloat() / span
         Slider(
-            value = if (span <= 0) 1f else (amount - spec.min).toFloat() / span,
+            state = slider,
             onValueChange = { t ->
                 amount = if (t >= 0.999f) spec.max else (spec.min + (span * t / notch).roundToInt() * notch).coerceAtMost(spec.max)
             },

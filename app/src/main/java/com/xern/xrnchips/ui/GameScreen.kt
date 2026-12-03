@@ -377,7 +377,8 @@ internal fun Table(game: GameState, felt: Felt, inBlinds: Boolean, onClock: () -
             val cornerX = if (dealer.seat in 1..3) x - 9.dp else x + seatWidth - dealerSize + 9.dp
             val buttonX by animateDpAsState(cornerX, tween(520), label = "dealerX")
             val buttonY by animateDpAsState(y - 9.dp, tween(520), label = "dealerY")
-            DealerButton(Modifier.offset(buttonX, buttonY))
+            // Read at layout, so the slide moves the button without composing the table again.
+            DealerButton(Modifier.offset { IntOffset(buttonX.roundToPx(), buttonY.roundToPx()) })
         }
     }
 }
