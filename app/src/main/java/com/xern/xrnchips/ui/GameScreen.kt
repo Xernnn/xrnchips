@@ -210,6 +210,7 @@ fun GameScreen(model: TableModel, settings: Settings, onSettings: () -> Unit, on
             )
             Phase.GAME_OVER -> WinnerDialog(
                 game = game,
+                price = settings.price,
                 canUndo = model.canUndo,
                 onUndo = { askUndo(null) },
                 onResults = { sheet = Sheet.Results(null) },
