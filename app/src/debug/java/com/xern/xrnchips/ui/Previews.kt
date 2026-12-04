@@ -17,7 +17,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.xern.xrnchips.data.Settings
 import com.xern.xrnchips.data.Store
+import com.xern.xrnchips.domain.BlindLevel
 import com.xern.xrnchips.domain.GameSetup
+import com.xern.xrnchips.domain.GameState
 import com.xern.xrnchips.domain.Phase
 import com.xern.xrnchips.domain.SetupPlayer
 import com.xern.xrnchips.domain.Street
@@ -26,6 +28,7 @@ import com.xern.xrnchips.domain.checkOrCall
 import com.xern.xrnchips.domain.newGame
 import com.xern.xrnchips.domain.raise
 import com.xern.xrnchips.domain.structure
+import com.xern.xrnchips.domain.tick
 import com.xern.xrnchips.domain.withDealer
 import java.nio.file.Files
 
@@ -72,18 +75,32 @@ private val onTheFlop = run {
 }
 
 /** The game screen as GameScreen lays it out, without the model behind it. */
-@Preview(name = "Table", widthDp = 393, heightDp = 852)
 @Composable
-fun TablePreview() = Frame {
+private fun TableScreen(game: GameState) {
     val settings = Settings()
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 10.dp)) {
             MenuButton(enabled = true, onClick = {}, modifier = Modifier.align(Alignment.CenterStart))
-            Text(streetTitle(onTheFlop.street), Modifier.align(Alignment.Center), style = type(28, FontWeight.ExtraBold))
+            Text(streetTitle(game.street), Modifier.align(Alignment.Center), style = type(28, FontWeight.ExtraBold))
         }
-        Table(game = onTheFlop, felt = felt(settings.felt), inBlinds = settings.stacksInBlinds, onClock = {}, modifier = Modifier.weight(1f))
-        ActionBar(game = onTheFlop, settings = settings, enabled = true, onCheckOrCall = {}, onRaise = {}, onFold = {})
+        Table(game = game, felt = felt(settings.felt), inBlinds = settings.stacksInBlinds, onClock = {}, modifier = Modifier.weight(1f))
+        ActionBar(game = game, settings = settings, enabled = true, onCheckOrCall = {}, onRaise = {}, onFold = {})
     }
+}
+
+@Preview(name = "Table", widthDp = 393, heightDp = 852)
+@Composable
+fun TablePreview() = Frame { TableScreen(onTheFlop) }
+
+/** 45 seconds left of a 15-minute level: the countdown in amber. */
+@Preview(name = "Last minute", widthDp = 393, heightDp = 852)
+@Composable
+fun LastMinutePreview() = Frame {
+    val setup = GameSetup(
+        levels = listOf(BlindLevel(10, 5, duration = 15), BlindLevel(20, 10)),
+        players = players.map { (seat, name) -> SetupPlayer(seat, name) },
+    )
+    TableScreen(newGame(setup).withDealer(4).tick(15 * 60 - 45))
 }
 
 /** The dealer pick over an empty table, before the first hand. */

@@ -15,6 +15,7 @@ enum class Sfx(val resource: Int) {
     APPLAUSE(R.raw.applause),
     LEVEL(R.raw.level),
     TURN(R.raw.turn),
+    WARN(R.raw.warn),
 }
 
 /** The short effects, loaded once and kept ready. A sound asked for before it has loaded is skipped. */

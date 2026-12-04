@@ -315,6 +315,28 @@ class ElapsedSeconds(private var last: Long) {
     }
 }
 
+/** Seconds left on a level clock when the table is warned that the blinds are about to go up. */
+const val WARNING_SECONDS = 60
+
+/**
+ * The blinds go up soon: the countdown is in its last minute, or the level is used up and they
+ * rise with the next deal. The table shows it in amber.
+ */
+fun GameState.blindsClose(): Boolean = when (val clock = clock()) {
+    Clock.NextHand -> true
+    is Clock.Time -> clock.seconds <= WARNING_SECONDS
+    else -> false
+}
+
+/**
+ * Whether the clock went into its last minute on the way from [before] to this state: the moment
+ * for a sound and a buzz. Time away that ends the level outright gets none; the blinds notice
+ * follows at the next deal. A level of one minute starts inside it and gets none either.
+ */
+fun GameState.reachedWarning(before: GameState): Boolean =
+    setup.unit == DurationUnit.MINUTES && nextLevel != null && levelIndex == before.levelIndex &&
+        before.secondsLeft > WARNING_SECONDS && secondsLeft in 1..WARNING_SECONDS
+
 fun GameState.togglePause(): GameState = if (clock() is Clock.Time) copy(paused = !paused) else this
 
 // ---- Internals ----
