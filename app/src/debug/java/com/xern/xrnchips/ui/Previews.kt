@@ -109,3 +109,17 @@ private fun previewStore(): Store = remember {
 @Preview(name = "Play", widthDp = 393, heightDp = 852)
 @Composable
 fun SetupPreview() = Frame { SetupScreen(previewStore(), feltIndex = 0, onBack = {}, onStart = {}) }
+
+/** A seat being named, with names from earlier games to tap. */
+@Preview(name = "Name", widthDp = 393, heightDp = 852)
+@Composable
+fun NamePreview() = Frame {
+    NameDialog(
+        initial = null,
+        taken = { name -> name == "Kim" },
+        known = listOf("Kim", "Alex", "Sam", "Jo", "Lee", "Max", "Robin", "Tess"),
+        onSave = {},
+        onDelete = {},
+        onClose = {},
+    )
+}

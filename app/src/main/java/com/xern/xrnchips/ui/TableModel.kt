@@ -111,7 +111,10 @@ class TableModel(app: Application, saved: SavedStateHandle) : AndroidViewModel(a
         }
     }
 
-    fun start(setup: GameSetup) = open(newGame(setup), emptyList())
+    fun start(setup: GameSetup) {
+        store.rememberPlayers(setup.players.map { it.name })
+        open(newGame(setup), emptyList())
+    }
 
     fun resume(saved: SavedGame) = open(saved.state.withLedger(), saved.history)
 
@@ -160,7 +163,10 @@ class TableModel(app: Application, saved: SavedStateHandle) : AndroidViewModel(a
 
     fun award(winners: List<List<Int>>) = act(Sfx.WIN) { it.award(winners) }
 
-    fun addPlayer(seat: Int, name: String, chips: Int) = act { it.addPlayer(seat, name, chips) }
+    fun addPlayer(seat: Int, name: String, chips: Int) {
+        store.rememberPlayers(listOf(name))
+        act { it.addPlayer(seat, name, chips) }
+    }
 
     fun addChips(seat: Int, amount: Int) = act { it.addChips(seat, amount) }
 

@@ -75,6 +75,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.xern.xrnchips.data.Settings
 import com.xern.xrnchips.data.Step
 import com.xern.xrnchips.domain.BlindLevel
@@ -86,6 +87,7 @@ import com.xern.xrnchips.domain.canLeave
 import com.xern.xrnchips.domain.grouped
 import com.xern.xrnchips.domain.moneyResults
 import com.xern.xrnchips.domain.nameTaken
+import com.xern.xrnchips.domain.offered
 import com.xern.xrnchips.domain.settle
 import com.xern.xrnchips.domain.standings
 import kotlin.math.roundToInt
@@ -349,6 +351,12 @@ fun SeatDialog(game: GameState, seat: Int, model: TableModel, onBack: () -> Unit
                 NameField(name, { name = it }, Modifier.fillMaxWidth(0.82f).focusRequester(keyboard))
                 Box(Modifier.height(30.dp), contentAlignment = Alignment.Center) {
                     if (clash) Text("That name is taken.", style = type(15, color = Ink.Red))
+                }
+                val roster by model.store.roster.collectAsStateWithLifecycle()
+                val offered = roster.offered(name) { game.nameTaken(it) }
+                if (offered.isNotEmpty()) {
+                    NameChips(offered, onPick = { name = it }, onForget = model.store::forgetPlayer)
+                    Spacer(Modifier.height(14.dp))
                 }
                 ChipsRow(true)
             }

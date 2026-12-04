@@ -110,4 +110,17 @@ class StoreTest {
         later.runAll()
         assertEquals(3, handed?.state?.hand)
     }
+
+    @Test
+    fun thePlayerListIsKeptForTheNextTime() {
+        val disk = Later()
+        Store(folder.root, disk).apply {
+            rememberPlayers(listOf("Ann", "Bob"))
+            rememberPlayers(listOf("Cat", "ann"))
+            forgetPlayer("BOB")
+        }
+        disk.runAll()
+        val again = Later()
+        assertEquals(listOf("Cat", "ann"), Store(folder.root, again).roster.value)
+    }
 }

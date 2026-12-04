@@ -51,11 +51,13 @@ import com.xern.xrnchips.domain.DurationUnit
 import com.xern.xrnchips.domain.GameSetup
 import com.xern.xrnchips.domain.Limit
 import com.xern.xrnchips.domain.MAX_LEVELS
+import com.xern.xrnchips.domain.offered
 
 /** The Play screen: stacks, blind levels and who sits where. It is kept as it was left. */
 @Composable
 fun SetupScreen(store: Store, feltIndex: Int, onBack: () -> Unit, onStart: (GameSetup) -> Unit) {
     val setup by store.setup.collectAsStateWithLifecycle()
+    val roster by store.roster.collectAsStateWithLifecycle()
     val toast = LocalToast.current
     val focus = LocalFocusManager.current
     var editingSeat by remember { mutableStateOf<Int?>(null) }
@@ -201,6 +203,8 @@ fun SetupScreen(store: Store, feltIndex: Int, onBack: () -> Unit, onStart: (Game
             NameDialog(
                 initial = current,
                 taken = { name -> setup.nameTaken(name, exceptSeat = seat) },
+                known = roster,
+                onForget = store::forgetPlayer,
                 onSave = { name ->
                     store.updateSetup { it.withPlayer(seat, name) }
                     editingSeat = null
@@ -265,12 +269,15 @@ private fun RowScope.Cell(content: @Composable () -> Unit) {
 
 /**
  * Names a seat. A new player gets Add; an existing one gets Update, which waits for the name to
- * change, and Delete. Names are compared without regard to case.
+ * change, and Delete. Names are compared without regard to case. Names from earlier games that
+ * start with what is typed sit below as chips: a tap seats that player at once.
  */
 @Composable
 fun NameDialog(
     initial: String?,
     taken: (String) -> Boolean,
+    known: List<String> = emptyList(),
+    onForget: (String) -> Unit = {},
     onSave: (String) -> Unit,
     onDelete: () -> Unit,
     onClose: () -> Unit,
@@ -286,6 +293,11 @@ fun NameDialog(
         NameField(name, { name = it }, Modifier.fillMaxWidth(0.82f).focusRequester(keyboard), onDone = { if (ready) onSave(clean) })
         Box(Modifier.height(30.dp), contentAlignment = Alignment.Center) {
             if (clash) Text("That name is taken.", style = type(15, color = Ink.Red))
+        }
+        val offered = known.offered(name, taken)
+        if (offered.isNotEmpty()) {
+            NameChips(offered, onPick = onSave, onForget = onForget)
+            Spacer(Modifier.height(18.dp))
         }
         if (initial == null) {
             PillButton("Add", { onSave(clean) }, Modifier.fillMaxWidth(), tone = Tone.PRIMARY, enabled = ready)
