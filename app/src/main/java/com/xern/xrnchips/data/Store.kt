@@ -2,12 +2,16 @@ package com.xern.xrnchips.data
 
 import com.xern.xrnchips.domain.GameSetup
 import com.xern.xrnchips.domain.GameState
+import com.xern.xrnchips.domain.forgetting
+import com.xern.xrnchips.domain.remembering
 import com.xern.xrnchips.domain.tick
 import com.xern.xrnchips.domain.withLedger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.FileOutputStream
@@ -61,7 +65,7 @@ fun SavedGame.stateAt(now: Long): GameState {
 
 /**
  * Everything the app keeps, as small JSON files in its private folder: the settings, the Play
- * screen as it was left, one autosave and the games saved by hand. Reads happen once at start, the
+ * screen as it was left, the player list, one autosave and the games saved by hand. Reads happen once at start, the
  * saved games' on [disk]; writes go to [disk], a single background thread, each to a temporary file
  * that then replaces the old one.
  */
@@ -72,6 +76,7 @@ class Store(
     private val sync: (FileOutputStream) -> Unit = { it.fd.sync() },
 ) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val nameList = ListSerializer(String.serializer())
     private val saveDir = File(dir, "saves").apply { mkdirs() }
 
     private val _settings = MutableStateFlow(read(File(dir, SETTINGS), Settings.serializer()) ?: Settings())
@@ -79,6 +84,10 @@ class Store(
 
     private val _setup = MutableStateFlow(read(File(dir, SETUP), GameSetup.serializer()) ?: GameSetup())
     val setup: StateFlow<GameSetup> = _setup
+
+    /** Everyone who has played, newest first: the names a seat offers. */
+    private val _roster = MutableStateFlow(read(File(dir, ROSTER), nameList) ?: emptyList())
+    val roster: StateFlow<List<String>> = _roster
 
     /**
      * The autosave first, then the others from newest to oldest. Read on [disk], as each holds up to
@@ -102,6 +111,17 @@ class Store(
         if (next == _setup.value) return
         _setup.value = next
         write(File(dir, SETUP), GameSetup.serializer(), next)
+    }
+
+    fun rememberPlayers(names: List<String>) = updateRoster { it.remembering(names) }
+
+    fun forgetPlayer(name: String) = updateRoster { it.forgetting(name) }
+
+    private fun updateRoster(change: (List<String>) -> List<String>) {
+        val next = change(_roster.value)
+        if (next == _roster.value) return
+        _roster.value = next
+        write(File(dir, ROSTER), nameList, next)
     }
 
     fun autosave(state: GameState, history: List<GameState>) =
@@ -172,6 +192,7 @@ class Store(
     private companion object {
         const val SETTINGS = "settings.json"
         const val SETUP = "setup.json"
+        const val ROSTER = "players.json"
         const val AUTOSAVE = "autosave"
         const val KEPT_HISTORY = 40
     }
