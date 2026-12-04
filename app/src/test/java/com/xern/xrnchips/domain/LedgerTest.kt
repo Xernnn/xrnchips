@@ -75,4 +75,11 @@ class LedgerTest {
         assertEquals(0, money.sumOf { it.second })
         assertEquals(2, settle(money).size)
     }
+
+    @Test
+    fun theSettleUpIsSharedAsOnePaymentALine() {
+        val text = shareText(listOf(Transfer("Bob", "Ann", 10), Transfer("Cat", "Ann", 1250)))
+        assertEquals("Bob pays Ann 10\nCat pays Ann 1,250", text)
+        assertEquals("", shareText(emptyList()))
+    }
 }
