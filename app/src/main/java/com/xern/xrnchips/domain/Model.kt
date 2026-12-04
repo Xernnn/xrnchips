@@ -43,6 +43,8 @@ data class GameSetup(
     val players: List<SetupPlayer> = emptyList(),
     val limit: Limit = Limit.NONE,
     val anteStyle: AnteStyle = AnteStyle.EVERYONE,
+    /** The prize pool's shares by place in percent, first place first (one of [PAYOUTS]). Empty when places are not paid. */
+    val payout: List<Int> = emptyList(),
 ) {
     val isDefault: Boolean get() = this == GameSetup()
 
@@ -162,6 +164,8 @@ data class Player(
     val faced: Int = 0,
     val last: Act = Act.NONE,
     val leaving: Boolean = false,
+    /** The stack when this hand was dealt, before antes and blinds: of two players out in the same hand, the bigger finishes higher. */
+    val dealt: Int = 0,
 ) {
     /** Still contesting the pot. */
     val live: Boolean get() = inHand && !folded
@@ -216,6 +220,8 @@ data class GameState(
     val winner: Int = -1,
     /** Every chip bought and carried off, by name. */
     val ledger: List<Account> = emptyList(),
+    /** Who has lost their seat, in the order they went: the first out finishes last. Someone who comes back is taken off. */
+    val out: List<String> = emptyList(),
 ) {
     val level: BlindLevel get() = setup.levels[levelIndex.coerceIn(0, setup.levels.lastIndex)]
     val nextLevel: BlindLevel? get() = setup.levels.getOrNull(levelIndex + 1)

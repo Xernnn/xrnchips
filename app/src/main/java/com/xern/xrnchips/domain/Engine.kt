@@ -248,6 +248,7 @@ fun GameState.addPlayer(seat: Int, name: String, chips: Int): GameState {
     return copy(
         players = (players + Player(seat, clean, amount)).sortedBy { it.seat },
         ledger = ledger.credit(clean, paidIn = amount),
+        out = out.filterNot { it.equals(clean, ignoreCase = true) },
     )
 }
 
@@ -430,6 +431,9 @@ private fun GameState.startHand(first: Boolean): GameState {
     val gone = players.filter { it.chips <= 0 || it.leaving }
     val seated = players - gone.toSet()
     val book = gone.fold(ledger) { accounts, p -> accounts.credit(p.name, cashedOut = p.chips) }
+    // Of those going together, the one with fewer chips goes first, then the one dealt the smaller stack.
+    val goneInOrder = gone.sortedWith(compareBy<Player> { it.chips }.thenBy { it.dealt }).map { it.name }
+    val finished = out.filterNot { name -> goneInOrder.any { it.equals(name, ignoreCase = true) } } + goneInOrder
     val seats = seated.map { it.seat }
     val button = if (first) dealer else seatAfter(seats, dealer)
 
@@ -466,7 +470,7 @@ private fun GameState.startHand(first: Boolean): GameState {
         }
         p.copy(
             chips = left - bet, inHand = true, folded = false, bet = bet, ante = ante, dead = ante, total = ante + bet,
-            acted = false, faced = 0, last = label,
+            acted = false, faced = 0, last = label, dealt = p.chips,
         )
     }
     return copy(
@@ -483,5 +487,6 @@ private fun GameState.startHand(first: Boolean): GameState {
         levelUp = raised,
         winner = -1,
         ledger = book,
+        out = finished,
     ).turnAfter(bigSeat)
 }

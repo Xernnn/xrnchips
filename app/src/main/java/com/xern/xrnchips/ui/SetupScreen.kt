@@ -55,6 +55,7 @@ import com.xern.xrnchips.domain.DurationUnit
 import com.xern.xrnchips.domain.GameSetup
 import com.xern.xrnchips.domain.Limit
 import com.xern.xrnchips.domain.MAX_LEVELS
+import com.xern.xrnchips.domain.PAYOUTS
 import com.xern.xrnchips.domain.Structure
 import com.xern.xrnchips.domain.follows
 import com.xern.xrnchips.domain.structure
@@ -66,6 +67,7 @@ import com.xern.xrnchips.domain.offered
 fun SetupScreen(store: Store, feltIndex: Int, onBack: () -> Unit, onStart: (GameSetup) -> Unit) {
     val setup by store.setup.collectAsStateWithLifecycle()
     val roster by store.roster.collectAsStateWithLifecycle()
+    val settings by store.settings.collectAsStateWithLifecycle()
     val structures by store.structures.collectAsStateWithLifecycle()
     var naming by remember { mutableStateOf(false) }
     var dropping by remember { mutableStateOf<String?>(null) }
@@ -182,6 +184,27 @@ fun SetupScreen(store: Store, feltIndex: Int, onBack: () -> Unit, onStart: (Game
                         onSelect = { i -> store.updateSetup { it.copy(limit = Limit.entries[i]) } },
                         modifier = Modifier.width(214.dp),
                     )
+                }
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)) {
+                    Text("Payouts", style = type(16, FontWeight.Medium))
+                    Spacer(Modifier.height(8.dp))
+                    Segmented(
+                        listOf("Off", "100", "65/35", "50/30/20"),
+                        selected = PAYOUTS.indexOf(setup.payout),
+                        onSelect = { i -> store.updateSetup { it.copy(payout = PAYOUTS[i]) } },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (setup.payout.isNotEmpty()) {
+                    Rule("Buy-in") {
+                        NumberField(
+                            settings.price,
+                            { value -> store.updateSettings { it.copy(price = value ?: 0) } },
+                            Modifier.size(width = 150.dp, height = 46.dp),
+                            maxDigits = 8,
+                            style = type(19, FontWeight.Bold),
+                        )
+                    }
                 }
                 Spacer(Modifier.height(12.dp))
                 HorizontalDivider(color = Ink.Raised, thickness = 2.dp)
