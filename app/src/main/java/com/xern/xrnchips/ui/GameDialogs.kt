@@ -1,5 +1,7 @@
 package com.xern.xrnchips.ui
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
@@ -46,6 +48,7 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -70,6 +73,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -92,6 +96,7 @@ import com.xern.xrnchips.domain.offered
 import com.xern.xrnchips.domain.prizeResults
 import com.xern.xrnchips.domain.prizes
 import com.xern.xrnchips.domain.settle
+import com.xern.xrnchips.domain.shareText
 import com.xern.xrnchips.domain.standings
 import kotlin.math.roundToInt
 
@@ -601,6 +606,7 @@ fun ResultsDialog(game: GameState, price: Int, onPrice: (Int) -> Unit, onBack: (
         else -> moneyResults(standings, price, stack)
     }
     val payments = money?.let(::settle).orEmpty()
+    val context = LocalContext.current
 
     @Composable
     fun PriceRow(label: String) {
@@ -648,8 +654,12 @@ fun ResultsDialog(game: GameState, price: Int, onPrice: (Int) -> Unit, onBack: (
             }
             if (!byPlace || money != null) {
                 Spacer(Modifier.height(18.dp))
-                Text("Settle up", style = type(21, FontWeight.Bold), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.width(48.dp))
+                    Text("Settle up", style = type(21, FontWeight.Bold), modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                    IconTap(Icons.Filled.Share, "Share", { share(context, shareText(payments)) }, enabled = payments.isNotEmpty())
+                }
+                Spacer(Modifier.height(4.dp))
                 if (!byPlace) {
                     PriceRow("${stack.grouped()} chips cost")
                     Spacer(Modifier.height(12.dp))
@@ -673,6 +683,15 @@ fun ResultsDialog(game: GameState, price: Int, onPrice: (Int) -> Unit, onBack: (
             }
         }
     }
+}
+
+/**
+ * Hands [text] to Android's share sheet, to send to a chat by hand. The app itself sends nothing
+ * and needs no network permission for it.
+ */
+private fun share(context: Context, text: String) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+    runCatching { context.startActivity(Intent.createChooser(send, null)) }
 }
 
 /** The paid places: the place, who has it (a dash while it is still played for) and the prize. */
