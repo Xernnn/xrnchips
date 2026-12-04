@@ -3,6 +3,8 @@ package com.xern.xrnchips.ui
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,11 +20,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AllInclusive
+import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.HorizontalDivider
@@ -51,6 +55,10 @@ import com.xern.xrnchips.domain.DurationUnit
 import com.xern.xrnchips.domain.GameSetup
 import com.xern.xrnchips.domain.Limit
 import com.xern.xrnchips.domain.MAX_LEVELS
+import com.xern.xrnchips.domain.Structure
+import com.xern.xrnchips.domain.follows
+import com.xern.xrnchips.domain.structure
+import com.xern.xrnchips.domain.with
 import com.xern.xrnchips.domain.offered
 
 /** The Play screen: stacks, blind levels and who sits where. It is kept as it was left. */
@@ -58,6 +66,9 @@ import com.xern.xrnchips.domain.offered
 fun SetupScreen(store: Store, feltIndex: Int, onBack: () -> Unit, onStart: (GameSetup) -> Unit) {
     val setup by store.setup.collectAsStateWithLifecycle()
     val roster by store.roster.collectAsStateWithLifecycle()
+    val structures by store.structures.collectAsStateWithLifecycle()
+    var naming by remember { mutableStateOf(false) }
+    var dropping by remember { mutableStateOf<String?>(null) }
     val toast = LocalToast.current
     val focus = LocalFocusManager.current
     var editingSeat by remember { mutableStateOf<Int?>(null) }
@@ -95,6 +106,20 @@ fun SetupScreen(store: Store, feltIndex: Int, onBack: () -> Unit, onStart: (Game
 
                 Spacer(Modifier.height(18.dp))
                 Text("Blind structure", style = type(21, FontWeight.Bold))
+                Spacer(Modifier.height(12.dp))
+                Structures(
+                    structures = structures,
+                    current = setup,
+                    onPick = { structure ->
+                        focus.clearFocus()
+                        store.updateSetup { it.with(structure) }
+                    },
+                    onDrop = { name -> dropping = name },
+                    onSave = {
+                        focus.clearFocus()
+                        naming = true
+                    },
+                )
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     PillButton(
@@ -198,6 +223,28 @@ fun SetupScreen(store: Store, feltIndex: Int, onBack: () -> Unit, onStart: (Game
             )
         }
 
+        if (naming) {
+            StructureDialog(
+                initial = structures.lastOrNull { setup.follows(it) }?.name,
+                onSave = { name ->
+                    store.keepStructure(store.setup.value.structure(name))
+                    naming = false
+                },
+                onClose = { naming = false },
+            )
+        }
+
+        dropping?.let { name ->
+            Confirm(
+                "Delete $name?",
+                onConfirm = {
+                    store.dropStructure(name)
+                    dropping = null
+                },
+                onClose = { dropping = null },
+            )
+        }
+
         editingSeat?.let { seat ->
             val current = setup.playerAt(seat)?.name
             NameDialog(
@@ -216,6 +263,60 @@ fun SetupScreen(store: Store, feltIndex: Int, onBack: () -> Unit, onStart: (Game
                 onClose = { editingSeat = null },
             )
         }
+    }
+}
+
+/**
+ * The saved structures in a row that scrolls sideways, the one the levels below follow in white,
+ * and Save at the end. A tap puts a structure in place; a long press asks to delete it.
+ */
+@Composable
+private fun Structures(structures: List<Structure>, current: GameSetup, onPick: (Structure) -> Unit, onDrop: (String) -> Unit, onSave: () -> Unit) {
+    val buzz = LocalBuzz.current
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        structures.forEach { structure ->
+            val chosen = current.follows(structure)
+            Box(
+                Modifier
+                    .height(40.dp)
+                    .clip(CircleShape)
+                    .background(if (chosen) Ink.White else Ink.Field)
+                    .combinedClickable(
+                        onClick = {
+                            buzz(false)
+                            onPick(structure)
+                        },
+                        onLongClick = {
+                            buzz(true)
+                            onDrop(structure.name)
+                        },
+                    )
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(structure.name, style = type(16, FontWeight.Bold, if (chosen) Ink.Black else Ink.White), maxLines = 1)
+            }
+        }
+        PillButton("Save", onSave, height = 40.dp, icon = Icons.Filled.BookmarkAdd)
+    }
+}
+
+/** Names the structure on screen. A name already in use is saved over. */
+@Composable
+internal fun StructureDialog(initial: String?, onSave: (String) -> Unit, onClose: () -> Unit) {
+    var name by remember { mutableStateOf(initial.orEmpty()) }
+    val keyboard = remember { FocusRequester() }
+    LaunchedEffect(Unit) { keyboard.requestFocus() }
+    val clean = name.trim()
+    Modal(onDismiss = onClose) {
+        ModalBar(right = { CloseIcon(onClose) })
+        NameField(name, { name = it }, Modifier.fillMaxWidth(0.82f).focusRequester(keyboard), onDone = { if (clean.isNotEmpty()) onSave(clean) })
+        Spacer(Modifier.height(30.dp))
+        PillButton("Save", { onSave(clean) }, Modifier.fillMaxWidth(), tone = Tone.PRIMARY, enabled = clean.isNotEmpty(), icon = Icons.Filled.BookmarkAdd)
     }
 }
 

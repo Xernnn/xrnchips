@@ -25,6 +25,7 @@ import com.xern.xrnchips.domain.advance
 import com.xern.xrnchips.domain.checkOrCall
 import com.xern.xrnchips.domain.newGame
 import com.xern.xrnchips.domain.raise
+import com.xern.xrnchips.domain.structure
 import com.xern.xrnchips.domain.withDealer
 import java.nio.file.Files
 
@@ -103,6 +104,9 @@ fun ConfirmPreview() = Frame { Confirm("Exit to the start screen?", onConfirm = 
 private fun previewStore(): Store = remember {
     Store(Files.createTempDirectory("xrnchips-preview").toFile()).apply {
         updateSetup { it.copy(players = players.map { (seat, name) -> SetupPlayer(seat, name) }) }
+        keepStructure(GameSetup().structure("Quick"))
+        keepStructure(GameSetup(startingChips = 5000).addLevel().addLevel().structure("Deep"))
+        keepStructure(GameSetup(startingChips = 2000).structure("Heads-up"))
     }
 }
 
@@ -123,3 +127,8 @@ fun NamePreview() = Frame {
         onClose = {},
     )
 }
+
+/** Naming the structure on the Play screen. */
+@Preview(name = "Structure", widthDp = 393, heightDp = 600)
+@Composable
+fun StructurePreview() = Frame { StructureDialog(initial = "Deep", onSave = {}, onClose = {}) }
