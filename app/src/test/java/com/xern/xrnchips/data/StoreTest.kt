@@ -3,6 +3,7 @@ package com.xern.xrnchips.data
 import com.xern.xrnchips.domain.GameSetup
 import com.xern.xrnchips.domain.SetupPlayer
 import com.xern.xrnchips.domain.newGame
+import com.xern.xrnchips.domain.structure
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -122,5 +123,18 @@ class StoreTest {
         disk.runAll()
         val again = Later()
         assertEquals(listOf("Cat", "ann"), Store(folder.root, again).roster.value)
+    }
+
+    @Test
+    fun savedStructuresAreKeptForTheNextTime() {
+        val disk = Later()
+        Store(folder.root, disk).apply {
+            keepStructure(GameSetup().structure("Quick"))
+            keepStructure(GameSetup(startingChips = 5000).structure("Deep"))
+            dropStructure("quick")
+        }
+        disk.runAll()
+        val again = Later()
+        assertEquals(listOf("Deep" to 5000), Store(folder.root, again).structures.value.map { it.name to it.startingChips })
     }
 }

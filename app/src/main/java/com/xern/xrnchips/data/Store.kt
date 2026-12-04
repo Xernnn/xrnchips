@@ -2,9 +2,12 @@ package com.xern.xrnchips.data
 
 import com.xern.xrnchips.domain.GameSetup
 import com.xern.xrnchips.domain.GameState
+import com.xern.xrnchips.domain.Structure
 import com.xern.xrnchips.domain.forgetting
+import com.xern.xrnchips.domain.keeping
 import com.xern.xrnchips.domain.remembering
 import com.xern.xrnchips.domain.tick
+import com.xern.xrnchips.domain.without
 import com.xern.xrnchips.domain.withLedger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -65,7 +68,7 @@ fun SavedGame.stateAt(now: Long): GameState {
 
 /**
  * Everything the app keeps, as small JSON files in its private folder: the settings, the Play
- * screen as it was left, the player list, one autosave and the games saved by hand. Reads happen once at start, the
+ * screen as it was left, the player list, the saved blind structures, one autosave and the games saved by hand. Reads happen once at start, the
  * saved games' on [disk]; writes go to [disk], a single background thread, each to a temporary file
  * that then replaces the old one.
  */
@@ -77,6 +80,7 @@ class Store(
 ) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val nameList = ListSerializer(String.serializer())
+    private val structureList = ListSerializer(Structure.serializer())
     private val saveDir = File(dir, "saves").apply { mkdirs() }
 
     private val _settings = MutableStateFlow(read(File(dir, SETTINGS), Settings.serializer()) ?: Settings())
@@ -88,6 +92,10 @@ class Store(
     /** Everyone who has played, newest first: the names a seat offers. */
     private val _roster = MutableStateFlow(read(File(dir, ROSTER), nameList) ?: emptyList())
     val roster: StateFlow<List<String>> = _roster
+
+    /** The blind structures kept under a name, oldest first. */
+    private val _structures = MutableStateFlow(read(File(dir, STRUCTURES), structureList) ?: emptyList())
+    val structures: StateFlow<List<Structure>> = _structures
 
     /**
      * The autosave first, then the others from newest to oldest. Read on [disk], as each holds up to
@@ -122,6 +130,17 @@ class Store(
         if (next == _roster.value) return
         _roster.value = next
         write(File(dir, ROSTER), nameList, next)
+    }
+
+    fun keepStructure(structure: Structure) = updateStructures { it.keeping(structure) }
+
+    fun dropStructure(name: String) = updateStructures { it.without(name) }
+
+    private fun updateStructures(change: (List<Structure>) -> List<Structure>) {
+        val next = change(_structures.value)
+        if (next == _structures.value) return
+        _structures.value = next
+        write(File(dir, STRUCTURES), structureList, next)
     }
 
     fun autosave(state: GameState, history: List<GameState>) =
@@ -193,6 +212,7 @@ class Store(
         const val SETTINGS = "settings.json"
         const val SETUP = "setup.json"
         const val ROSTER = "players.json"
+        const val STRUCTURES = "structures.json"
         const val AUTOSAVE = "autosave"
         const val KEPT_HISTORY = 40
     }
