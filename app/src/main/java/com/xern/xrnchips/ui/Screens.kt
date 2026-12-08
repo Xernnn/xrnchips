@@ -1,5 +1,9 @@
 package com.xern.xrnchips.ui
 
+import android.os.Handler
+import android.os.Looper
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -29,12 +33,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -64,6 +71,7 @@ import com.xern.xrnchips.domain.GameState
 import com.xern.xrnchips.domain.Phase
 import com.xern.xrnchips.domain.grouped
 import java.text.SimpleDateFormat
+import java.time.LocalDate
 import java.util.Date
 import java.util.Locale
 
@@ -256,10 +264,35 @@ fun LoadScreen(store: Store, onBack: () -> Unit, onPlay: (SavedGame) -> Unit) {
     val saves by store.saves.collectAsStateWithLifecycle()
     var deleting by remember { mutableStateOf<String?>(null) }
     var deletingAll by remember { mutableStateOf(false) }
+
+    // Every save in one file through Android's file picker, and back on another phone. The store
+    // answers on its disk thread; the toast waits for the main one.
+    val context = LocalContext.current
+    val toast = LocalToast.current
+    val main = remember { Handler(Looper.getMainLooper()) }
+    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            store.exportTo({ context.contentResolver.openOutputStream(uri, "wt") }) { count ->
+                main.post { toast(if (count == null) "Not exported." else "${games(count)} exported.") }
+            }
+        }
+    }
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            store.importFrom({ context.contentResolver.openInputStream(uri) }) { count ->
+                main.post { toast(if (count == null) "Not a backup." else "${games(count)} imported.") }
+            }
+        }
+    }
+
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Header("Load", onBack) {
-                IconTap(Icons.Filled.Delete, "Delete all", { deletingAll = true }, enabled = saves.isNotEmpty())
+                Row {
+                    IconTap(Icons.Filled.Download, "Import", { importer.launch(arrayOf("*/*")) })
+                    IconTap(Icons.Filled.Upload, "Export", { exporter.launch("xrnchips-${LocalDate.now()}.json") })
+                    IconTap(Icons.Filled.Delete, "Delete all", { deletingAll = true }, enabled = saves.isNotEmpty())
+                }
             }
             if (saves.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -296,6 +329,8 @@ fun LoadScreen(store: Store, onBack: () -> Unit, onPlay: (SavedGame) -> Unit) {
         }
     }
 }
+
+internal fun games(count: Int): String = if (count == 1) "1 game" else "$count games"
 
 /** What a saved game's card shows about the hand, as label and value, amounts grouped as on the table. */
 internal fun handFacts(state: GameState): List<Pair<String, String>> = buildList {

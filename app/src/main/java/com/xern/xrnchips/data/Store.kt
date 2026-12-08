@@ -18,6 +18,8 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.FileOutputStream
+import java.io.InputStream
+import java.io.OutputStream
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 
@@ -153,6 +155,38 @@ class Store(
     fun save(state: GameState, history: List<GameState>, done: (Boolean) -> Unit = {}) {
         val now = System.currentTimeMillis()
         put(SavedGame("save-$now", now, state = state, history = history.takeLast(KEPT_HISTORY)), done)
+    }
+
+    /**
+     * Writes every saved game, the player list and the saved structures to the stream [open]
+     * gives, as one backup file, on [disk]. [done] is told there how many games went out, or null
+     * when the file could not be written.
+     */
+    fun exportTo(open: () -> OutputStream?, done: (Int?) -> Unit) = disk.execute {
+        val backup = Backup(BACKUP_APP, exportedAt = System.currentTimeMillis(), saves = _saves.value, players = _roster.value, structures = _structures.value)
+        val text = json.encodeToString(Backup.serializer(), backup)
+        done(runCatching { checkNotNull(open()).use { it.write(text.toByteArray(Charsets.UTF_8)) } }.map { backup.saves.size }.getOrNull())
+    }
+
+    /**
+     * Reads a backup file from the stream [open] gives, on [disk], and adds what this phone lacks
+     * (see [importable] and [joining]). [done] is told there how many games came in, or null when
+     * the file is not a backup this app wrote, can't be read or is over [limit] bytes.
+     */
+    fun importFrom(open: () -> InputStream?, limit: Int = BACKUP_LIMIT, done: (Int?) -> Unit) = disk.execute {
+        val backup = runCatching {
+            json.decodeFromString(Backup.serializer(), checkNotNull(open()).use { readLimited(it, limit) })
+        }.getOrNull()?.takeIf { it.app == BACKUP_APP }
+        if (backup == null) {
+            done(null)
+            return@execute
+        }
+        val fresh = importable(_saves.value, backup.saves)
+        val kept = fresh.filter { replace(File(saveDir, "${it.id}.json"), json.encodeToString(SavedGame.serializer(), it)) }
+        _saves.value = (_saves.value + kept).ordered()
+        updateRoster { it.joining(backup.players) }
+        updateStructures { it.joining(backup.structures) }
+        done(kept.size)
     }
 
     fun delete(id: String) = disk.execute {

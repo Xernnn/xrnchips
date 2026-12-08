@@ -188,3 +188,14 @@ fun WinnerPreview() = Frame {
 @Preview(name = "Results", widthDp = 393, heightDp = 852)
 @Composable
 fun ResultsPreview() = Frame { ResultsDialog(game = finished, price = 20, onPrice = {}, onBack = {}, onClose = {}) }
+
+/** Load with a saved game, and Import, Export and Delete all along the top. */
+@Preview(name = "Load", widthDp = 393, heightDp = 600)
+@Composable
+fun LoadPreview() = Frame {
+    // On the calling thread, so the save is there for the first frame.
+    val store = remember {
+        Store(Files.createTempDirectory("xrnchips-preview").toFile(), disk = { it.run() }).apply { save(onTheFlop, emptyList()) }
+    }
+    LoadScreen(store, onBack = {}, onPlay = {})
+}
