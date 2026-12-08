@@ -1,5 +1,6 @@
 package com.xern.xrnchips.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.animateColorAsState
@@ -691,7 +692,11 @@ fun ResultsDialog(game: GameState, price: Int, onPrice: (Int) -> Unit, onBack: (
  */
 private fun share(context: Context, text: String) {
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-    runCatching { context.startActivity(Intent.createChooser(send, null)) }
+    try {
+        context.startActivity(Intent.createChooser(send, null))
+    } catch (ignored: ActivityNotFoundException) {
+        // Nothing on the phone can take text: there is nowhere to send it.
+    }
 }
 
 /** The paid places: the place, who has it (a dash while it is still played for) and the prize. */
