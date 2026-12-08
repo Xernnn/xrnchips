@@ -1,10 +1,10 @@
 # Status
 
-Version 0.5.4 (build 11); 0.5.3 (build 10) on the phone once round 2 ships. Unit tests last run on 4 December 2026.
+Version 0.5.4 (build 11); 0.5.3 (build 10) on the phone once round 2 ships. Unit tests last run on 9 December 2026.
 
 ## What has been tested
 
-**Unit tests** (`./gradlew :app:testDebugUnitTest`, 53 tests, all passing).
+**Unit tests** (`./gradlew :app:testDebugUnitTest`, 83 tests, all passing).
 
 - `EngineTest.sessionMatchesTheReference` replays an eight-hand session that was first played on
   the reference app (see below) with the same seats, stacks and moves. The stacks, bets, pots,
@@ -28,7 +28,19 @@ Version 0.5.4 (build 11); 0.5.3 (build 10) on the phone once round 2 ships. Unit
   and that the showdown's pots add up and each has a live winner.
 - `StoreTest` covers a save being on the disk before it is reported saved, a failed write that
   leaves nothing half written, reading the saved games off the opening thread, saves and deletes
-  made before that read is done, and the autosave asked for as the app opens coming from the disk.
+  made before that read is done, the autosave asked for as the app opens coming from the disk, and
+  the player list and saved structures surviving a restart.
+- `RosterTest` covers the player list: newest first, the length limit, one name whatever the
+  capitals, and which names a seat is offered.
+- `StructureTest` covers what a saved structure keeps and leaves, one from another version with no
+  levels, saving over a name whatever the capitals, and the name's length.
+- `WarningTest` covers the one-minute warning: once per level, time away, a one-minute level, a
+  paused clock, the last level and levels counted in hands.
+- `PayoutTest` covers the finishing order over several hands, two out in one hand, a rebuy and a
+  returning player, the prizes and settle-up of a finished game, the pool split and an older save.
+- `BackupTest` covers export and import: everything moving to a second phone and surviving a
+  restart, a file imported twice or onto its own phone, files that are not backups, games that
+  would break the table, names that are not the app's own, a file too large, and a failed write.
 - `LoadFactsTest` checks that a saved game's card under Load groups its amounts as the table does.
 - `ContinueTest` checks that Continue offers an unfinished autosave and not a finished game.
 - `ReopenTest` covers what goes back on the table after Android ends the app in the background:
@@ -36,7 +48,7 @@ Version 0.5.4 (build 11); 0.5.3 (build 10) on the phone once round 2 ships. Unit
   set back, a finished game), the dealer pick rather than the game before it, and nothing kept.
 - `LedgerTest` covers settling up: that the payments square everyone, that they are as few as
   possible in a case where pairing the biggest loser with the biggest winner is not, 300 random
-  sets of results, and money that still adds up after rounding.
+  sets of results, money that still adds up after rounding, and the shared settle-up text.
 - `SetupTest` covers the Play screen's field rules, including what switching between hands and
   minutes does to the lengths.
 - `FontTest` reads every font the app ships and checks that none draws "@" with the "&" outline,
@@ -78,6 +90,10 @@ ante being posted, and the pot-limit cap in the raise dialog.
   coming back after Android ends the app in the background (what goes back is unit tested; Android
   recreating the screens is not), Continue left out for a finished game, and the questions without
   sentences (drawn in previews).
+- The round-6 features of 4 to 9 December 2026 have been unit tested and drawn in previews, not run
+  on a phone: the player list's chips, saved structures, the one-minute warning's sound, buzz and
+  amber countdown, payouts, the share sheet from Results, and Export and Import through the file
+  picker (moving a file between two phones in particular).
 - The library update of 4 December 2026 (Compose 1.13, Material3 1.5, lifecycle 2.11, Kotlin 2.5,
   target API 37) has not been run on a phone or an emulator, nor on Android 16 or 17. Every screen
   and sheet was drawn in a preview before and after and came out the same, and the tests, lint and

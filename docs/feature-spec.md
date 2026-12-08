@@ -42,6 +42,15 @@ Sets up a game. Everything on it is saved as it is changed and is there again ne
   for the whole table.
 - **Bet limit**: *No limit* (the default) or *Pot limit*, where a bet or raise may not be more than
   the pot.
+- **Payouts**: *Off* (the default), *100*, *65/35* or *50/30/20*, the shares of the pool the places
+  are paid. With one chosen, **Buy-in** is the price of a starting stack (the same price Settle up
+  uses), and the pool is every buy-in and rebuy at that price.
+
+**Saved structures.** A row of chips above the levels, with **Save** at its end. Save asks for a
+name (1 to 8 characters, so "Heads-up" fits) and keeps the starting chips, the levels, what their
+lengths count and who pays the ante; a name already in use, whatever the capitals, is saved over. A
+tap on a chip puts that structure in place and leaves the players and the bet limit alone; the chip
+the levels still follow is white. A long press asks "Delete *name*?". Up to twelve are kept.
 
 **Field rules.** A field is checked when it is left: Done, closing the keyboard, moving to another
 field or leaving the screen. Touching a field clears it and leaves the old value showing faintly;
@@ -61,6 +70,11 @@ Longer input stops at six digits (three for Duration).
 **Add**. Tapping a player shows the name with **Update** (enabled once the name changes) and
 **Delete**. A name is 1 to 8 characters and unique without regard to case; a clash shows
 "That name is taken." and disables the button.
+
+Under the name field are chips with the names from earlier games that are not seated yet, narrowed
+to those starting with what has been typed: a tap seats that player at once. A long press takes a
+name off the list. The list holds every name a game was started with or a player bought in under,
+newest first, one per person whatever the capitals, up to 40.
 
 **Start** needs two players. With fewer it is dimmed and says "Add at least two players." or
 "Add one more player." when pressed.
@@ -184,9 +198,14 @@ the other). The undo arrow takes back the last move; the (i) opens the hand rank
 **Blind levels.** With Hands, a level lasts that many deals. With Minutes, a countdown runs while a
 hand is on the table; it can be paused. Either way the blinds only change between hands.
 
+When a countdown goes into its last minute there is a soft sound and a double buzz, and the
+countdown turns amber for that minute and at NEXT HAND (on a level counted in hands, its last hand
+is amber too). Time away from the app that lands in the last minute warns once on return; time away
+that ends the level does not, nor does a one-minute level.
+
 **Game over.** When fewer than two players with chips are staying, the game ends: "*name* wins!"
 with their chips, **Results**, **Restart** and **Exit**, and an undo arrow for a wrong answer
-before it.
+before it. A game with payouts lists the paid places, each with its name and prize.
 
 ## Raise dialog
 
@@ -233,7 +252,8 @@ The eight seats with the players in them.
     deal. It cannot be taken back except with Undo, and their seat in Manage then only says they
     are leaving. Two players have to stay: otherwise it says so and does nothing.
 - **An empty seat**: a name and an amount with **Buy-in**. The player sits down at once and is
-  dealt in from the next hand. Names follow the same rules as on the Play screen.
+  dealt in from the next hand. Names follow the same rules as on the Play screen, and the player
+  list's chips fill the name in.
 
 ## Results
 
@@ -256,6 +276,16 @@ the next game. At 0 the game is for chips only.
 > 1,000 chips cost 100. Ann paid in 1,000 and has 3,000; Bob paid 1,000 and left with nothing; Cat
 > paid 1,500 and has 500. Bob pays Ann 100 and Cat pays Ann 100.
 
+The share button beside Settle up hands the payments to Android's share sheet as text, one a line
+("Cat pays Ann 1,250"), for the chosen app to send. It is dimmed while nobody owes anything.
+
+**Payouts.** With payouts on, the price is the buy-in and Results shows the paid places with who
+holds them (a dash for a place still being played for) and the prizes. The order is the order
+players lost their seats, the winner first; of two out in the same hand, the one dealt the smaller
+stack goes first. Settle up then pays from the prizes, less each player's buy-ins. With fewer
+players than places, the shares there are are scaled to the whole pool; rounding goes to first
+place.
+
 A game saved before there was a ledger starts one when it is opened: everyone is taken to have
 paid for the chips they hold.
 
@@ -270,6 +300,15 @@ The autosave first, then the saved games from newest to oldest. Each shows when 
 street, pot, blinds, ante if any, hand number, and every player's stack. **Play** opens it at the
 table where it stopped, with its Undo history. **Delete** asks first. The bin (top right) deletes
 all of them, autosave included, after asking.
+
+**Export** (top right) writes every saved game, the autosave, the player list and the saved
+structures to one file, `xrnchips-<date>.json`, wherever Android's file picker says. **Import**
+reads such a file and adds what this phone lacks: a game already here is skipped, so a file read
+twice adds nothing, and the other phone's autosave comes in as a saved game, never replacing this
+phone's. Names and structures join the lists here; a structure whose name is taken keeps this
+phone's version. A toast says how many games went out or came in, or "Not exported." or "Not a
+backup.". A file that does not say it is from this app, is over 64 MB or does not parse is refused
+whole; a game in it that would break the table (no levels, two players in one seat) is left out.
 
 The autosave is rewritten after every move, when the clock is paused or resumed, when the table
 is left and when the app goes to the background.
@@ -302,7 +341,8 @@ The icon, the version and **Licenses**: the typeface and the open-source parts.
 ## Sound and vibration
 
 One short sound each for a check, chips going in (bet, call, raise), a fold, the flop, a turn or
-river card, a pot being paid, the blinds going up, and the end of the game. With Turn sound on
+river card, a pot being paid, the blinds going up, one minute left on the clock, and the end of
+the game. With Turn sound on
 there is also a soft note each time the turn moves on. All are synthesised by
 `tools/make_sounds.py`.
 
@@ -314,6 +354,13 @@ winner) ignore it.
 
 ## Storage
 
-JSON files in the app's private folder: `settings.json`, `setup.json` (the Play screen), and
-`saves/` with `autosave.json` and one file per saved game. Each saved game holds the table, the
-accounts and the last 40 moves for Undo. Nothing leaves the phone; the app asks for no permissions.
+JSON files in the app's private folder: `settings.json`, `setup.json` (the Play screen),
+`players.json` (the player list), `structures.json` (the saved structures), and `saves/` with
+`autosave.json` and one file per saved game. Each saved game holds the table, the accounts and the
+last 40 moves for Undo. Every file is read skipping fields it does not know, and new fields have
+defaults, so older and newer versions read each other's files.
+
+The backup file from Export is one JSON object: `app` (always `"xrnchips"`), `version` (1),
+`exportedAt`, `saves`, `players` and `structures`, the last three as in the files above.
+
+Nothing leaves the phone unless you share or export it yourself; the app asks for no permissions.
