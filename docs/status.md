@@ -4,7 +4,7 @@ Version 0.6.0 (build 12); 0.5.4 (build 11) or earlier on the phone until round 6
 
 ## What has been tested
 
-**Unit tests** (`./gradlew :app:testDebugUnitTest`, 83 tests, all passing).
+**Unit tests** (`./gradlew :app:testDebugUnitTest`, 85 tests, all passing).
 
 - `EngineTest.sessionMatchesTheReference` replays an eight-hand session that was first played on
   the reference app (see below) with the same seats, stacks and moves. The stacks, bets, pots,
@@ -40,7 +40,8 @@ Version 0.6.0 (build 12); 0.5.4 (build 11) or earlier on the phone until round 6
   returning player, the prizes and settle-up of a finished game, the pool split and an older save.
 - `BackupTest` covers export and import: everything moving to a second phone and surviving a
   restart, a file imported twice or onto its own phone, files that are not backups, games that
-  would break the table, names that are not the app's own, a file too large, and a failed write.
+  would break the table, names that are not the app's own, a full list of structures, a file too
+  large to import or to export, and a failed write.
 - `LoadFactsTest` checks that a saved game's card under Load groups its amounts as the table does.
 - `ContinueTest` checks that Continue offers an unfinished autosave and not a finished game.
 - `ReopenTest` covers what goes back on the table after Android ends the app in the background:
