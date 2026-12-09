@@ -9,16 +9,18 @@ Hold'em game on one Android phone, so the table only needs a deck of cards. The 
 around or left in the middle and each player acts on their turn.
 
 It never sees the cards: at a showdown the table tells it who won each pot. No ads, no accounts, no
-network access. Games are saved on the phone.
+network access. Games are saved on the phone, and move to another one as a file.
 
-Kotlin and Jetpack Compose. Minimum Android 8.0. Version 0.5.4 (build 11). MIT licence.
+Kotlin and Jetpack Compose. Minimum Android 8.0. Version 0.6.0 (build 12). MIT licence.
 
 ## What it does
 
-- **The game:** 2 to 8 players, each at a seat of their choice, with any starting stack. A blind
-  structure of up to 20 levels with antes, each lasting a number of hands or minutes; on the clock,
-  the time left shows on the table and can be paused. No limit or pot limit, with antes from
-  everyone or from the big blind alone.
+- **The game:** 2 to 8 players, each at a seat of their choice, with any starting stack; names
+  from earlier games are a tap away. A blind structure of up to 20 levels with antes, each lasting
+  a number of hands or minutes, kept by name ("Quick", "Deep", "Heads-up") to pick again; on the
+  clock, the time left shows on the table, turns amber with a soft sound and a buzz at one minute
+  left, and can be paused. No limit or pot limit, with antes from everyone or from the big blind
+  alone.
 - **The table:** each seat's stack and what it did this street, the dealer button, the bets in
   front, the pot and the board's five slots, the blinds and the next level, and whose turn it is.
   Stacks can show as chips or as big blinds.
@@ -34,10 +36,13 @@ Kotlin and Jetpack Compose. Minimum Android 8.0. Version 0.5.4 (build 11). MIT l
 - **Mid-game:** add chips, buy a late player in, let a player leave, undo any move. A player who
   goes broke buys back in or leaves.
 - **Accounts for the whole night:** what everyone paid in and what they hold, and, given the price
-  of a stack, who pays whom in the fewest payments.
+  of a stack, who pays whom in the fewest payments, shared as text to a chat.
+- **Tournaments:** a buy-in and the places paid (100, 65/35 or 50/30/20), from the order players
+  went out, on the winner dialog and in Results.
 - **Saves:** an autosave after every move (Continue on the start screen opens an unfinished one, and
   the table comes back by itself after Android ends the app in the background), and saves you make
-  yourself, each with its Undo history, under Load.
+  yourself, each with its Undo history, under Load. Export puts every save, the player list and the
+  structures in one file through Android's file picker; Import adds them on another phone.
 - **Settings:** vibration, sound and a soft note on each new turn, the hold time, the raise steps,
   stacks in big blinds, and the felt's colour (green, blue, red or slate).
 
@@ -61,7 +66,7 @@ phone size.
 ## Build and test
 
 ```sh
-./gradlew :app:testDebugUnitTest      # 53 unit tests
+./gradlew :app:testDebugUnitTest      # 83 unit tests
 ./gradlew :app:assembleDebug          # app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:assembleRelease        # app/build/outputs/apk/release/app-release.apk
@@ -71,7 +76,8 @@ android preview render "?:app" --fqn=com.xern.xrnchips.ui.PreviewsKt.StartPrevie
 The tests replay an eight-hand session first played on the app xrnchips is modelled on, and cover
 the raise rule, pot limit, side pots, buying back in, the clock, settling up, the Play screen's
 fields, saved games, the Load screen's figures, Continue, the table coming back after Android ends
-the app, and the fonts. 1,500 games of random moves check after every step that no chip is made or
+the app, the player list, saved structures, the one-minute warning, payouts, the shared settle-up,
+export and import, and the fonts. 1,500 games of random moves check after every step that no chip is made or
 lost and that each betting round closes by the rules.
 
 The release build is signed with the build machine's debug key, so it installs over a debug build
@@ -85,7 +91,8 @@ The sound effects are generated, not recorded. To change them, edit and rerun
 
 - `app/src/main/java/com/xern/xrnchips/domain`: the rules as pure functions over one state value.
   No Android in here; this is what the unit tests cover.
-- `.../data`: settings, the Play screen, the autosave and saved games as JSON files; the sounds.
+- `.../data`: settings, the Play screen, the player list, saved structures, the autosave and saved
+  games as JSON files, and the backup file; the sounds.
 - `.../ui`: the screens. `TableModel` paces the steps the table takes by itself and keeps what
   Undo can go back to.
 - `docs/icon`: the app icon's sources.

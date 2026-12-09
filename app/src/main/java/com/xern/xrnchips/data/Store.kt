@@ -2,15 +2,24 @@ package com.xern.xrnchips.data
 
 import com.xern.xrnchips.domain.GameSetup
 import com.xern.xrnchips.domain.GameState
+import com.xern.xrnchips.domain.Structure
+import com.xern.xrnchips.domain.forgetting
+import com.xern.xrnchips.domain.keeping
+import com.xern.xrnchips.domain.remembering
 import com.xern.xrnchips.domain.tick
+import com.xern.xrnchips.domain.without
 import com.xern.xrnchips.domain.withLedger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.FileOutputStream
+import java.io.InputStream
+import java.io.OutputStream
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 
@@ -61,7 +70,7 @@ fun SavedGame.stateAt(now: Long): GameState {
 
 /**
  * Everything the app keeps, as small JSON files in its private folder: the settings, the Play
- * screen as it was left, one autosave and the games saved by hand. Reads happen once at start, the
+ * screen as it was left, the player list, the saved blind structures, one autosave and the games saved by hand. Reads happen once at start, the
  * saved games' on [disk]; writes go to [disk], a single background thread, each to a temporary file
  * that then replaces the old one.
  */
@@ -72,6 +81,8 @@ class Store(
     private val sync: (FileOutputStream) -> Unit = { it.fd.sync() },
 ) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val nameList = ListSerializer(String.serializer())
+    private val structureList = ListSerializer(Structure.serializer())
     private val saveDir = File(dir, "saves").apply { mkdirs() }
 
     private val _settings = MutableStateFlow(read(File(dir, SETTINGS), Settings.serializer()) ?: Settings())
@@ -79,6 +90,14 @@ class Store(
 
     private val _setup = MutableStateFlow(read(File(dir, SETUP), GameSetup.serializer()) ?: GameSetup())
     val setup: StateFlow<GameSetup> = _setup
+
+    /** Everyone who has played, newest first: the names a seat offers. */
+    private val _roster = MutableStateFlow(read(File(dir, ROSTER), nameList) ?: emptyList())
+    val roster: StateFlow<List<String>> = _roster
+
+    /** The blind structures kept under a name, oldest first. */
+    private val _structures = MutableStateFlow(read(File(dir, STRUCTURES), structureList) ?: emptyList())
+    val structures: StateFlow<List<Structure>> = _structures
 
     /**
      * The autosave first, then the others from newest to oldest. Read on [disk], as each holds up to
@@ -104,6 +123,28 @@ class Store(
         write(File(dir, SETUP), GameSetup.serializer(), next)
     }
 
+    fun rememberPlayers(names: List<String>) = updateRoster { it.remembering(names) }
+
+    fun forgetPlayer(name: String) = updateRoster { it.forgetting(name) }
+
+    private fun updateRoster(change: (List<String>) -> List<String>) {
+        val next = change(_roster.value)
+        if (next == _roster.value) return
+        _roster.value = next
+        write(File(dir, ROSTER), nameList, next)
+    }
+
+    fun keepStructure(structure: Structure) = updateStructures { it.keeping(structure) }
+
+    fun dropStructure(name: String) = updateStructures { it.without(name) }
+
+    private fun updateStructures(change: (List<Structure>) -> List<Structure>) {
+        val next = change(_structures.value)
+        if (next == _structures.value) return
+        _structures.value = next
+        write(File(dir, STRUCTURES), structureList, next)
+    }
+
     fun autosave(state: GameState, history: List<GameState>) =
         put(SavedGame(AUTOSAVE, System.currentTimeMillis(), auto = true, state = state, history = history.takeLast(KEPT_HISTORY)))
 
@@ -114,6 +155,38 @@ class Store(
     fun save(state: GameState, history: List<GameState>, done: (Boolean) -> Unit = {}) {
         val now = System.currentTimeMillis()
         put(SavedGame("save-$now", now, state = state, history = history.takeLast(KEPT_HISTORY)), done)
+    }
+
+    /**
+     * Writes every saved game, the player list and the saved structures to the stream [open]
+     * gives, as one backup file, on [disk]. [done] is told there how many games went out, or null
+     * when the file could not be written.
+     */
+    fun exportTo(open: () -> OutputStream?, done: (Int?) -> Unit) = disk.execute {
+        val backup = Backup(BACKUP_APP, exportedAt = System.currentTimeMillis(), saves = _saves.value, players = _roster.value, structures = _structures.value)
+        val text = json.encodeToString(Backup.serializer(), backup)
+        done(runCatching { checkNotNull(open()).use { it.write(text.toByteArray(Charsets.UTF_8)) } }.map { backup.saves.size }.getOrNull())
+    }
+
+    /**
+     * Reads a backup file from the stream [open] gives, on [disk], and adds what this phone lacks
+     * (see [importable] and [joining]). [done] is told there how many games came in, or null when
+     * the file is not a backup this app wrote, can't be read or is over [limit] bytes.
+     */
+    fun importFrom(open: () -> InputStream?, limit: Int = BACKUP_LIMIT, done: (Int?) -> Unit) = disk.execute {
+        val backup = runCatching {
+            json.decodeFromString(Backup.serializer(), checkNotNull(open()).use { readLimited(it, limit) })
+        }.getOrNull()?.takeIf { it.app == BACKUP_APP }
+        if (backup == null) {
+            done(null)
+            return@execute
+        }
+        val fresh = importable(_saves.value, backup.saves)
+        val kept = fresh.filter { replace(File(saveDir, "${it.id}.json"), json.encodeToString(SavedGame.serializer(), it)) }
+        _saves.value = (_saves.value + kept).ordered()
+        updateRoster { it.joining(backup.players) }
+        updateStructures { it.joining(backup.structures) }
+        done(kept.size)
     }
 
     fun delete(id: String) = disk.execute {
@@ -172,6 +245,8 @@ class Store(
     private companion object {
         const val SETTINGS = "settings.json"
         const val SETUP = "setup.json"
+        const val ROSTER = "players.json"
+        const val STRUCTURES = "structures.json"
         const val AUTOSAVE = "autosave"
         const val KEPT_HISTORY = 40
     }

@@ -248,6 +248,7 @@ fun GameState.addPlayer(seat: Int, name: String, chips: Int): GameState {
     return copy(
         players = (players + Player(seat, clean, amount)).sortedBy { it.seat },
         ledger = ledger.credit(clean, paidIn = amount),
+        out = out.filterNot { it.equals(clean, ignoreCase = true) },
     )
 }
 
@@ -314,6 +315,28 @@ class ElapsedSeconds(private var last: Long) {
         return whole.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     }
 }
+
+/** Seconds left on a level clock when the table is warned that the blinds are about to go up. */
+const val WARNING_SECONDS = 60
+
+/**
+ * The blinds go up soon: the countdown is in its last minute, or the level is used up and they
+ * rise with the next deal. The table shows it in amber.
+ */
+fun GameState.blindsClose(): Boolean = when (val clock = clock()) {
+    Clock.NextHand -> true
+    is Clock.Time -> clock.seconds <= WARNING_SECONDS
+    else -> false
+}
+
+/**
+ * Whether the clock went into its last minute on the way from [before] to this state: the moment
+ * for a sound and a buzz. Time away that ends the level outright gets none; the blinds notice
+ * follows at the next deal. A level of one minute starts inside it and gets none either.
+ */
+fun GameState.reachedWarning(before: GameState): Boolean =
+    setup.unit == DurationUnit.MINUTES && nextLevel != null && levelIndex == before.levelIndex &&
+        before.secondsLeft > WARNING_SECONDS && secondsLeft in 1..WARNING_SECONDS
 
 fun GameState.togglePause(): GameState = if (clock() is Clock.Time) copy(paused = !paused) else this
 
@@ -408,6 +431,9 @@ private fun GameState.startHand(first: Boolean): GameState {
     val gone = players.filter { it.chips <= 0 || it.leaving }
     val seated = players - gone.toSet()
     val book = gone.fold(ledger) { accounts, p -> accounts.credit(p.name, cashedOut = p.chips) }
+    // Of those going together, the one with fewer chips goes first, then the one dealt the smaller stack.
+    val goneInOrder = gone.sortedWith(compareBy<Player> { it.chips }.thenBy { it.dealt }).map { it.name }
+    val finished = out.filterNot { name -> goneInOrder.any { it.equals(name, ignoreCase = true) } } + goneInOrder
     val seats = seated.map { it.seat }
     val button = if (first) dealer else seatAfter(seats, dealer)
 
@@ -444,7 +470,7 @@ private fun GameState.startHand(first: Boolean): GameState {
         }
         p.copy(
             chips = left - bet, inHand = true, folded = false, bet = bet, ante = ante, dead = ante, total = ante + bet,
-            acted = false, faced = 0, last = label,
+            acted = false, faced = 0, last = label, dealt = p.chips,
         )
     }
     return copy(
@@ -461,5 +487,6 @@ private fun GameState.startHand(first: Boolean): GameState {
         levelUp = raised,
         winner = -1,
         ledger = book,
+        out = finished,
     ).turnAfter(bigSeat)
 }

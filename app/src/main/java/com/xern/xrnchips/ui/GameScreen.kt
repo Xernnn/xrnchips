@@ -94,6 +94,7 @@ import com.xern.xrnchips.domain.GameState
 import com.xern.xrnchips.domain.Phase
 import com.xern.xrnchips.domain.Player
 import com.xern.xrnchips.domain.Street
+import com.xern.xrnchips.domain.blindsClose
 import com.xern.xrnchips.domain.clock
 import com.xern.xrnchips.domain.grouped
 import com.xern.xrnchips.domain.options
@@ -116,6 +117,7 @@ sealed interface Sheet {
 }
 
 private const val DOUBLE_TAP_MILLIS = 350L
+private const val WARNING_BUZZ_GAP = 160L
 
 @Composable
 fun GameScreen(model: TableModel, settings: Settings, onSettings: () -> Unit, onExit: () -> Unit, onSetup: () -> Unit) {
@@ -127,6 +129,19 @@ fun GameScreen(model: TableModel, settings: Settings, onSettings: () -> Unit, on
     DisposableEffect(view) {
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
+    }
+
+    // A buzz when the level clock goes into its last minute; the model has already played the sound.
+    // Counted from what this screen has felt, so coming back to the table doesn't buzz again.
+    val buzz = LocalBuzz.current
+    var felt by remember { mutableIntStateOf(model.warnings) }
+    LaunchedEffect(model.warnings) {
+        if (model.warnings > felt) {
+            felt = model.warnings
+            buzz(true)
+            delay(WARNING_BUZZ_GAP)
+            buzz(true)
+        }
     }
 
     val betting = game.phase == Phase.BETTING && !model.busy
@@ -195,6 +210,7 @@ fun GameScreen(model: TableModel, settings: Settings, onSettings: () -> Unit, on
             )
             Phase.GAME_OVER -> WinnerDialog(
                 game = game,
+                price = settings.price,
                 canUndo = model.canUndo,
                 onUndo = { askUndo(null) },
                 onResults = { sheet = Sheet.Results(null) },
@@ -423,7 +439,9 @@ private fun Stakes(game: GameState, onClock: () -> Unit, modifier: Modifier = Mo
                     is Clock.Time -> "%d:%02d".format(clock.seconds / 60, clock.seconds % 60)
                     else -> "NEXT HAND"
                 }
-                Text(text, style = type(12, FontWeight.Bold, Ink.Mint), maxLines = 1)
+                // Amber once the blinds are about to go up.
+                val ink by animateColorAsState(if (game.blindsClose()) Ink.Amber else Ink.Mint, tween(300), label = "clock")
+                Text(text, style = type(12, FontWeight.Bold, ink), maxLines = 1)
                 if (clock is Clock.Time) {
                     Spacer(Modifier.width(6.dp))
                     Icon(

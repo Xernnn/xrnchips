@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -32,6 +33,7 @@ import com.xern.xrnchips.domain.leave
 import com.xern.xrnchips.domain.newGame
 import com.xern.xrnchips.domain.options
 import com.xern.xrnchips.domain.raise
+import com.xern.xrnchips.domain.reachedWarning
 import com.xern.xrnchips.domain.rebuy
 import com.xern.xrnchips.domain.restarted
 import com.xern.xrnchips.domain.tick
@@ -80,6 +82,10 @@ class TableModel(app: Application, saved: SavedStateHandle) : AndroidViewModel(a
     var raisedBlinds by mutableStateOf<BlindLevel?>(null)
         private set
 
+    /** Counts each time the level clock goes into its last minute; the table buzzes when it moves. */
+    var warnings by mutableIntStateOf(0)
+        private set
+
     private val history = ArrayList<GameState>()
     private var stepping: Job? = null
     private var notice: Job? = null
@@ -106,12 +112,21 @@ class TableModel(app: Application, saved: SavedStateHandle) : AndroidViewModel(a
                 val seconds = elapsed.since(SystemClock.elapsedRealtime())
                 val now = game ?: continue
                 val next = now.tick(seconds)
-                if (next !== now) game = next
+                if (next !== now) {
+                    game = next
+                    if (next.reachedWarning(now)) {
+                        play(Sfx.WARN)
+                        warnings++
+                    }
+                }
             }
         }
     }
 
-    fun start(setup: GameSetup) = open(newGame(setup), emptyList())
+    fun start(setup: GameSetup) {
+        store.rememberPlayers(setup.players.map { it.name })
+        open(newGame(setup), emptyList())
+    }
 
     fun resume(saved: SavedGame) = open(saved.state.withLedger(), saved.history)
 
@@ -160,7 +175,10 @@ class TableModel(app: Application, saved: SavedStateHandle) : AndroidViewModel(a
 
     fun award(winners: List<List<Int>>) = act(Sfx.WIN) { it.award(winners) }
 
-    fun addPlayer(seat: Int, name: String, chips: Int) = act { it.addPlayer(seat, name, chips) }
+    fun addPlayer(seat: Int, name: String, chips: Int) {
+        store.rememberPlayers(listOf(name))
+        act { it.addPlayer(seat, name, chips) }
+    }
 
     fun addChips(seat: Int, amount: Int) = act { it.addChips(seat, amount) }
 

@@ -8,6 +8,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +45,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.runtime.DisposableEffect
@@ -383,6 +385,44 @@ fun NameField(value: String, onChange: (String) -> Unit, modifier: Modifier = Mo
         },
     )
 }
+
+/** Names to tap instead of typing, at most [MAX_CHIPS_SHOWN]. A long press takes one off the list. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun NameChips(names: List<String>, onPick: (String) -> Unit, onForget: (String) -> Unit, modifier: Modifier = Modifier) {
+    if (names.isEmpty()) return
+    val buzz = LocalBuzz.current
+    FlowRow(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        names.take(MAX_CHIPS_SHOWN).forEach { name ->
+            Box(
+                Modifier
+                    .height(40.dp)
+                    .clip(CircleShape)
+                    .background(Ink.Field)
+                    .combinedClickable(
+                        onClick = {
+                            buzz(false)
+                            onPick(name)
+                        },
+                        onLongClick = {
+                            buzz(true)
+                            onForget(name)
+                        },
+                    )
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(name, style = type(17, FontWeight.Bold), maxLines = 1)
+            }
+        }
+    }
+}
+
+private const val MAX_CHIPS_SHOWN = 16
 
 @Composable
 fun Toggle(checked: Boolean, onChange: (Boolean) -> Unit) {

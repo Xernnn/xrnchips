@@ -51,6 +51,9 @@ fun moneyResults(standings: List<Standing>, price: Int, stack: Int): List<Pair<S
 
 data class Transfer(val from: String, val to: String, val amount: Int)
 
+/** The payments as text to send to the table's chat, one a line: "Bob pays Ann 10". */
+fun shareText(payments: List<Transfer>): String = payments.joinToString("\n") { "${it.from} pays ${it.to} ${it.amount.grouped()}" }
+
 /** Above this many open results the exact search is too large and the simple pairing is used alone. */
 private const val EXACT_LIMIT = 16
 
