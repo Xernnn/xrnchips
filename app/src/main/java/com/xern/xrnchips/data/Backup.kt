@@ -30,8 +30,23 @@ data class Backup(
     val structures: List<Structure> = emptyList(),
 )
 
-/** The largest file an import reads. A thousand saved games come to well under this. */
+/**
+ * The largest file an import reads, and so the largest an export writes. A save at a full table
+ * with its 40 states of history comes to about 150 KB, so some 400 of those fit.
+ */
 const val BACKUP_LIMIT = 64 * 1024 * 1024
+
+/** What an export came to. */
+sealed interface Exported {
+    /** The file was written, with this many games. */
+    data class Written(val games: Int) : Exported
+
+    /** The file would be over [BACKUP_LIMIT], which an import refuses: nothing was written. */
+    data object TooLarge : Exported
+
+    /** The file could not be written. */
+    data object Failed : Exported
+}
 
 /** Whether a game read from a file can go on the table without breaking it. */
 internal fun GameState.usable(): Boolean =
