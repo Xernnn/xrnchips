@@ -159,13 +159,18 @@ class Store(
 
     /**
      * Writes every saved game, the player list and the saved structures to the stream [open]
-     * gives, as one backup file, on [disk]. [done] is told there how many games went out, or null
-     * when the file could not be written.
+     * gives, as one backup file, on [disk]. [done] is told there how many games went out, or why
+     * none did. A file over [limit] bytes, which an import would refuse, is not written: the
+     * stream isn't opened.
      */
-    fun exportTo(open: () -> OutputStream?, done: (Int?) -> Unit) = disk.execute {
+    fun exportTo(open: () -> OutputStream?, limit: Int = BACKUP_LIMIT, done: (Exported) -> Unit) = disk.execute {
         val backup = Backup(BACKUP_APP, exportedAt = System.currentTimeMillis(), saves = _saves.value, players = _roster.value, structures = _structures.value)
-        val text = json.encodeToString(Backup.serializer(), backup)
-        done(runCatching { checkNotNull(open()).use { it.write(text.toByteArray(Charsets.UTF_8)) } }.map { backup.saves.size }.getOrNull())
+        val bytes = json.encodeToString(Backup.serializer(), backup).toByteArray(Charsets.UTF_8)
+        if (bytes.size > limit) {
+            done(Exported.TooLarge)
+            return@execute
+        }
+        done(runCatching { checkNotNull(open()).use { it.write(bytes) } }.fold({ Exported.Written(backup.saves.size) }, { Exported.Failed }))
     }
 
     /**

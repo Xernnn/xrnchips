@@ -1,6 +1,7 @@
 package com.xern.xrnchips.ui
 
 import android.os.Handler
+import android.provider.DocumentsContract
 import android.os.Looper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -63,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.xern.xrnchips.BuildConfig
 import com.xern.xrnchips.R
+import com.xern.xrnchips.data.Exported
 import com.xern.xrnchips.data.SavedGame
 import com.xern.xrnchips.data.Settings
 import com.xern.xrnchips.data.Step
@@ -272,8 +274,22 @@ fun LoadScreen(store: Store, onBack: () -> Unit, onPlay: (SavedGame) -> Unit) {
     val main = remember { Handler(Looper.getMainLooper()) }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
-            store.exportTo({ context.contentResolver.openOutputStream(uri, "wt") }) { count ->
-                main.post { toast(if (count == null) "Not exported." else "${games(count)} exported.") }
+            store.exportTo({ context.contentResolver.openOutputStream(uri, "wt") }) { result ->
+                // The picker made the file already: one too large to write would stay behind empty.
+                if (result == Exported.TooLarge) {
+                    try {
+                        DocumentsContract.deleteDocument(context.contentResolver, uri)
+                    } catch (_: Exception) {
+                        // A provider that can't delete keeps the empty file; nothing else to do.
+                    }
+                }
+                main.post {
+                    toast(when (result) {
+                        is Exported.Written -> "${games(result.games)} exported."
+                        Exported.TooLarge -> "Too large to export."
+                        Exported.Failed -> "Not exported."
+                    })
+                }
             }
         }
     }

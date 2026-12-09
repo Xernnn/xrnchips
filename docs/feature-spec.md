@@ -306,9 +306,12 @@ structures to one file, `xrnchips-<date>.json`, wherever Android's file picker s
 reads such a file and adds what this phone lacks: a game already here is skipped, so a file read
 twice adds nothing, and the other phone's autosave comes in as a saved game, never replacing this
 phone's. Names and structures join the lists here; a structure whose name is taken keeps this
-phone's version. A toast says how many games went out or came in, or "Not exported." or "Not a
-backup.". A file that does not say it is from this app, is over 64 MB or does not parse is refused
-whole; a game in it that would break the table (no levels, two players in one seat) is left out.
+phone's version, and new ones go in only while there is room (12), so a full list keeps all of this
+phone's own. A toast says how many games went out or came in, or "Not exported.", "Too large to
+export." or "Not a backup.". A file that does not say it is from this app, is over 64 MB or does not
+parse is refused whole; a game in it that would break the table (no levels, two players in one seat)
+is left out. An export that would be over 64 MB (some 400 full-table saves with their history) is
+not written, and the empty file the picker made is deleted.
 
 The autosave is rewritten after every move, when the clock is paused or resumed, when the table
 is left and when the app goes to the background.

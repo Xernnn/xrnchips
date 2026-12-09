@@ -1,10 +1,12 @@
 package com.xern.xrnchips.data
 
 import com.xern.xrnchips.domain.GameSetup
+import com.xern.xrnchips.domain.MAX_STRUCTURES
 import com.xern.xrnchips.domain.SetupPlayer
 import com.xern.xrnchips.domain.newGame
 import com.xern.xrnchips.domain.structure
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -28,9 +30,9 @@ class BackupTest {
 
     private fun Store.exported(): ByteArray {
         val file = ByteArrayOutputStream()
-        var count: Int? = -1
-        exportTo({ file }) { count = it }
-        assertTrue(count!! >= 0)
+        var result: Exported? = null
+        exportTo({ file }) { result = it }
+        assertTrue(result is Exported.Written)
         return file.toByteArray()
     }
 
@@ -72,6 +74,18 @@ class BackupTest {
         // Importing the same file again adds nothing.
         assertEquals(0, new.imported(file))
         assertEquals(4, new.saves.value.size)
+    }
+
+    @Test
+    fun aFullListKeepsThisPhonesOwnStructuresOverABackups() {
+        val mine = (1..MAX_STRUCTURES).map { GameSetup().structure("S$it") }
+        val joined = mine.joining(listOf(GameSetup(startingChips = 5000).structure("Deep")))
+        assertEquals(mine, joined)
+
+        // With room, the new ones go in until the list is full; the rest are left out.
+        val some = mine.take(MAX_STRUCTURES - 1)
+        val incoming = listOf(GameSetup().structure("Deep"), GameSetup().structure("Turbo"))
+        assertEquals(some.map { it.name } + "Deep", some.joining(incoming).map { it.name })
     }
 
     @Test
@@ -124,8 +138,27 @@ class BackupTest {
     @Test
     fun aFailedWriteIsReportedAsNotExported() {
         val store = phone("one").apply { save(game, emptyList()) }
+        var result: Exported? = null
+        store.exportTo({ throw IOException("no space left") }) { result = it }
+        assertEquals(Exported.Failed, result)
+    }
+
+    /** An export that an import would refuse as too large isn't written: it would be a backup that can't come back. */
+    @Test
+    fun aBackupTooLargeToImportIsNotWritten() {
+        val store = phone("one").apply { save(game, emptyList()) }
+        val size = store.exported().size
+        var opened = false
+        var result: Exported? = null
+        store.exportTo({ opened = true; ByteArrayOutputStream() }, limit = size - 1) { result = it }
+        assertEquals(Exported.TooLarge, result)
+        assertFalse(opened)
+        // At the limit it goes, and comes back in on another phone under the same limit.
+        val file = ByteArrayOutputStream()
+        store.exportTo({ file }, limit = size) { result = it }
+        assertEquals(Exported.Written(1), result)
         var count: Int? = -1
-        store.exportTo({ throw IOException("no space left") }) { count = it }
-        assertNull(count)
+        phone("two").importFrom({ ByteArrayInputStream(file.toByteArray()) }, limit = size) { count = it }
+        assertEquals(1, count)
     }
 }
