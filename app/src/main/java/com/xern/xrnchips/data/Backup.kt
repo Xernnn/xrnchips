@@ -2,9 +2,9 @@ package com.xern.xrnchips.data
 
 import com.xern.xrnchips.domain.GameState
 import com.xern.xrnchips.domain.KNOWN_PLAYERS
+import com.xern.xrnchips.domain.MAX_STRUCTURES
 import com.xern.xrnchips.domain.SEATS
 import com.xern.xrnchips.domain.Structure
-import com.xern.xrnchips.domain.keeping
 import kotlinx.serialization.Serializable
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -30,8 +30,23 @@ data class Backup(
     val structures: List<Structure> = emptyList(),
 )
 
-/** The largest file an import reads. A thousand saved games come to well under this. */
+/**
+ * The largest file an import reads, and so the largest an export writes. A save at a full table
+ * with its 40 states of history comes to about 150 KB, so some 400 of those fit.
+ */
 const val BACKUP_LIMIT = 64 * 1024 * 1024
+
+/** What an export came to. */
+sealed interface Exported {
+    /** The file was written, with this many games. */
+    data class Written(val games: Int) : Exported
+
+    /** The file would be over [BACKUP_LIMIT], which an import refuses: nothing was written. */
+    data object TooLarge : Exported
+
+    /** The file could not be written. */
+    data object Failed : Exported
+}
 
 /** Whether a game read from a file can go on the table without breaking it. */
 internal fun GameState.usable(): Boolean =
@@ -68,10 +83,16 @@ fun importable(existing: List<SavedGame>, incoming: List<SavedGame>): List<Saved
 fun List<String>.joining(names: List<String>): List<String> =
     (this + names.map { it.trim() }.filter { it.isNotEmpty() }).distinctBy { it.lowercase() }.take(KNOWN_PLAYERS)
 
-/** The saved structures with those from a backup whose names are new. One already here stays as it is. */
+/**
+ * The saved structures with those from a backup whose names are new, while there is room for them
+ * ([MAX_STRUCTURES]). One already here stays as it is, and so does every one this phone saved: a
+ * full list takes nothing in, as dropping the oldest to make room would lose the phone's own.
+ */
 fun List<Structure>.joining(incoming: List<Structure>): List<Structure> =
     incoming.filter { it.name.isNotBlank() && it.levels.isNotEmpty() }
-        .fold(this) { kept, structure -> if (kept.any { it.name.equals(structure.name, ignoreCase = true) }) kept else kept.keeping(structure) }
+        .fold(this) { kept, structure ->
+            if (kept.size >= MAX_STRUCTURES || kept.any { it.name.equals(structure.name, ignoreCase = true) }) kept else kept + structure
+        }
 
 /** All of [input] as text, refusing anything over [limit] bytes. */
 internal fun readLimited(input: InputStream, limit: Int = BACKUP_LIMIT): String {
