@@ -1,6 +1,7 @@
 package com.xern.xrnchips.data
 
 import com.xern.xrnchips.domain.GameSetup
+import com.xern.xrnchips.domain.MAX_STRUCTURES
 import com.xern.xrnchips.domain.SetupPlayer
 import com.xern.xrnchips.domain.newGame
 import com.xern.xrnchips.domain.structure
@@ -72,6 +73,18 @@ class BackupTest {
         // Importing the same file again adds nothing.
         assertEquals(0, new.imported(file))
         assertEquals(4, new.saves.value.size)
+    }
+
+    @Test
+    fun aFullListKeepsThisPhonesOwnStructuresOverABackups() {
+        val mine = (1..MAX_STRUCTURES).map { GameSetup().structure("S$it") }
+        val joined = mine.joining(listOf(GameSetup(startingChips = 5000).structure("Deep")))
+        assertEquals(mine, joined)
+
+        // With room, the new ones go in until the list is full; the rest are left out.
+        val some = mine.take(MAX_STRUCTURES - 1)
+        val incoming = listOf(GameSetup().structure("Deep"), GameSetup().structure("Turbo"))
+        assertEquals(some.map { it.name } + "Deep", some.joining(incoming).map { it.name })
     }
 
     @Test

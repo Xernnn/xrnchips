@@ -2,9 +2,9 @@ package com.xern.xrnchips.data
 
 import com.xern.xrnchips.domain.GameState
 import com.xern.xrnchips.domain.KNOWN_PLAYERS
+import com.xern.xrnchips.domain.MAX_STRUCTURES
 import com.xern.xrnchips.domain.SEATS
 import com.xern.xrnchips.domain.Structure
-import com.xern.xrnchips.domain.keeping
 import kotlinx.serialization.Serializable
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -68,10 +68,16 @@ fun importable(existing: List<SavedGame>, incoming: List<SavedGame>): List<Saved
 fun List<String>.joining(names: List<String>): List<String> =
     (this + names.map { it.trim() }.filter { it.isNotEmpty() }).distinctBy { it.lowercase() }.take(KNOWN_PLAYERS)
 
-/** The saved structures with those from a backup whose names are new. One already here stays as it is. */
+/**
+ * The saved structures with those from a backup whose names are new, while there is room for them
+ * ([MAX_STRUCTURES]). One already here stays as it is, and so does every one this phone saved: a
+ * full list takes nothing in, as dropping the oldest to make room would lose the phone's own.
+ */
 fun List<Structure>.joining(incoming: List<Structure>): List<Structure> =
     incoming.filter { it.name.isNotBlank() && it.levels.isNotEmpty() }
-        .fold(this) { kept, structure -> if (kept.any { it.name.equals(structure.name, ignoreCase = true) }) kept else kept.keeping(structure) }
+        .fold(this) { kept, structure ->
+            if (kept.size >= MAX_STRUCTURES || kept.any { it.name.equals(structure.name, ignoreCase = true) }) kept else kept + structure
+        }
 
 /** All of [input] as text, refusing anything over [limit] bytes. */
 internal fun readLimited(input: InputStream, limit: Int = BACKUP_LIMIT): String {
