@@ -111,3 +111,6 @@ for _ in range(520):
     claps.append((at, shape(noise(0.06, rng.uniform(700, 1200), rng.uniform(2600, 4200)), 0.001, rng.uniform(0.008, 0.016)), rng.uniform(0.3, 1.0)))
 bed = noise(length, 500, 5000) * np.interp(seconds(length), [0, 0.3, 1.2, length], [0, 0.05, 0.04, 0])
 save("applause", mix(length, claps) + bed * 6, 0.7)
+
+# One minute left on the level clock: two soft, low notes falling, quieter than the blinds going up.
+save("warn", mix(0.8, [(0.0, tone(659.3, 0.4, 0.11), 1.0), (0.2, tone(523.3, 0.6, 0.16), 0.85)]), 0.4)

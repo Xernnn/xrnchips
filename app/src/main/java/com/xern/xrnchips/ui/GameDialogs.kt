@@ -1,5 +1,8 @@
 package com.xern.xrnchips.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
@@ -46,6 +49,7 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -70,23 +74,30 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.xern.xrnchips.data.Settings
 import com.xern.xrnchips.data.Step
 import com.xern.xrnchips.domain.BlindLevel
 import com.xern.xrnchips.domain.GameState
 import com.xern.xrnchips.domain.MAX_CHIPS
+import com.xern.xrnchips.domain.Prize
 import com.xern.xrnchips.domain.RaiseSpec
 import com.xern.xrnchips.domain.canAddChips
 import com.xern.xrnchips.domain.canLeave
 import com.xern.xrnchips.domain.grouped
 import com.xern.xrnchips.domain.moneyResults
 import com.xern.xrnchips.domain.nameTaken
+import com.xern.xrnchips.domain.offered
+import com.xern.xrnchips.domain.prizeResults
+import com.xern.xrnchips.domain.prizes
 import com.xern.xrnchips.domain.settle
+import com.xern.xrnchips.domain.shareText
 import com.xern.xrnchips.domain.standings
 import kotlin.math.roundToInt
 
@@ -350,6 +361,12 @@ fun SeatDialog(game: GameState, seat: Int, model: TableModel, onBack: () -> Unit
                 Box(Modifier.height(30.dp), contentAlignment = Alignment.Center) {
                     if (clash) Text("That name is taken.", style = type(15, color = Ink.Red))
                 }
+                val roster by model.store.roster.collectAsStateWithLifecycle()
+                val offered = roster.offered(name) { game.nameTaken(it) }
+                if (offered.isNotEmpty()) {
+                    NameChips(offered, onPick = { name = it }, onForget = model.store::forgetPlayer)
+                    Spacer(Modifier.height(14.dp))
+                }
                 ChipsRow(true)
             }
             Spacer(Modifier.height(14.dp))
@@ -483,6 +500,7 @@ private fun WinnerChoice(name: String, on: Boolean, locked: Boolean, onClick: ()
 @Composable
 fun WinnerDialog(
     game: GameState,
+    price: Int,
     canUndo: Boolean,
     onUndo: () -> Unit,
     onResults: () -> Unit,
@@ -503,6 +521,11 @@ fun WinnerDialog(
         ModalBar(right = { IconTap(Icons.AutoMirrored.Filled.Undo, "Undo", onUndo, enabled = canUndo) })
         Text("${winner?.name ?: "Nobody"} wins!", style = type(32, FontWeight.ExtraBold), textAlign = TextAlign.Center)
         Text("${(winner?.chips ?: 0).grouped()} chips", style = type(17, color = Ink.Dim))
+        val prizes = game.prizes(price)
+        if (prizes.isNotEmpty()) {
+            Spacer(Modifier.height(14.dp))
+            Prizes(prizes)
+        }
         Spacer(Modifier.height(22.dp))
         Box(Modifier.size(150.dp).scale(pop.value).clip(CircleShape).background(Ink.Raised), contentAlignment = Alignment.Center) {
             Icon(Icons.Filled.EmojiEvents, contentDescription = null, tint = Ink.Amber, modifier = Modifier.size(92.dp).rotate(sway))
@@ -569,12 +592,37 @@ fun RebuyDialog(game: GameState, canUndo: Boolean, onUndo: () -> Unit, onRebuy: 
 
 /**
  * Who is up and who is down, from what each person bought and what they hold. With a price for
- * the starting stack it also says who pays whom, in as few payments as will do.
+ * the starting stack it also says who pays whom, in as few payments as will do. A game paid by
+ * places shows the prizes instead, the price being the buy-in, and settles up from them once the
+ * game is over.
  */
 @Composable
 fun ResultsDialog(game: GameState, price: Int, onPrice: (Int) -> Unit, onBack: (() -> Unit)?, onClose: () -> Unit) {
     val standings = game.standings()
     val stack = game.setup.startingChips
+    val byPlace = game.setup.payout.isNotEmpty()
+    val money = when {
+        price <= 0 -> null
+        byPlace -> game.prizeResults(price)
+        else -> moneyResults(standings, price, stack)
+    }
+    val payments = money?.let(::settle).orEmpty()
+    val context = LocalContext.current
+
+    @Composable
+    fun PriceRow(label: String) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = type(16, color = Ink.Dim), modifier = Modifier.weight(1f))
+            NumberField(
+                value = price,
+                onCommit = { onPrice(it ?: 0) },
+                modifier = Modifier.size(width = 150.dp, height = 46.dp),
+                maxDigits = 8,
+                style = type(19, FontWeight.Bold),
+            )
+        }
+    }
+
     Modal(onDismiss = onClose, scroll = false) {
         ModalBar(left = onBack?.let { { BackIcon(it) } }, right = { CloseIcon(onClose) })
         Text("Results", style = type(30, FontWeight.ExtraBold))
@@ -594,37 +642,78 @@ fun ResultsDialog(game: GameState, price: Int, onPrice: (Int) -> Unit, onBack: (
                     )
                 }
             }
-            Spacer(Modifier.height(18.dp))
-            Text("Settle up", style = type(21, FontWeight.Bold), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("${stack.grouped()} chips cost", style = type(16, color = Ink.Dim), modifier = Modifier.weight(1f))
-                NumberField(
-                    value = price,
-                    onCommit = { onPrice(it ?: 0) },
-                    modifier = Modifier.size(width = 150.dp, height = 46.dp),
-                    maxDigits = 8,
-                    style = type(19, FontWeight.Bold),
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            if (price > 0) {
-                val money = moneyResults(standings, price, stack)
-                val payments = settle(money)
-                if (payments.isEmpty()) {
-                    Text("Nobody owes anything.", style = type(16, color = Ink.Dim), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            if (byPlace) {
+                Spacer(Modifier.height(18.dp))
+                Text("Payouts", style = type(21, FontWeight.Bold), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                Spacer(Modifier.height(8.dp))
+                PriceRow("Buy-in")
+                val prizes = game.prizes(price)
+                if (prizes.isNotEmpty()) {
+                    Spacer(Modifier.height(12.dp))
+                    Prizes(prizes)
                 }
-                payments.forEach { payment ->
-                    Row(
-                        Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp)).background(Ink.Raised).padding(horizontal = 14.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(payment.from, style = type(17, FontWeight.Bold), maxLines = 1)
-                        Text(" pays ", style = type(16, color = Ink.Dim))
-                        Text(payment.to, style = type(17, FontWeight.Bold), maxLines = 1, modifier = Modifier.weight(1f))
-                        Text(payment.amount.grouped(), style = type(18, FontWeight.ExtraBold, Ink.Mint), maxLines = 1)
+            }
+            if (!byPlace || money != null) {
+                Spacer(Modifier.height(18.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.width(48.dp))
+                    Text("Settle up", style = type(21, FontWeight.Bold), modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                    IconTap(Icons.Filled.Share, "Share", { share(context, shareText(payments)) }, enabled = payments.isNotEmpty())
+                }
+                Spacer(Modifier.height(4.dp))
+                if (!byPlace) {
+                    PriceRow("${stack.grouped()} chips cost")
+                    Spacer(Modifier.height(12.dp))
+                }
+                if (money != null) {
+                    if (payments.isEmpty()) {
+                        Text("Nobody owes anything.", style = type(16, color = Ink.Dim), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    }
+                    payments.forEach { payment ->
+                        Row(
+                            Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp)).background(Ink.Raised).padding(horizontal = 14.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(payment.from, style = type(17, FontWeight.Bold), maxLines = 1)
+                            Text(" pays ", style = type(16, color = Ink.Dim))
+                            Text(payment.to, style = type(17, FontWeight.Bold), maxLines = 1, modifier = Modifier.weight(1f))
+                            Text(payment.amount.grouped(), style = type(18, FontWeight.ExtraBold, Ink.Mint), maxLines = 1)
+                        }
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Hands [text] to Android's share sheet, to send to a chat by hand. The app itself sends nothing
+ * and needs no network permission for it.
+ */
+private fun share(context: Context, text: String) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+    try {
+        context.startActivity(Intent.createChooser(send, null))
+    } catch (ignored: ActivityNotFoundException) {
+        // Nothing on the phone can take text: there is nowhere to send it.
+    }
+}
+
+/** The paid places: the place, who has it (a dash while it is still played for) and the prize. */
+@Composable
+private fun Prizes(prizes: List<Prize>) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Ink.Black).padding(horizontal = 14.dp, vertical = 8.dp)) {
+        prizes.forEach { prize ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("${prize.place}", style = type(16, FontWeight.Bold, Ink.Dim), modifier = Modifier.width(30.dp))
+                Text(
+                    prize.name ?: "\u2013",
+                    style = type(17, FontWeight.Bold, if (prize.name == null) Ink.Faint else Ink.White),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(prize.amount.grouped(), style = type(18, FontWeight.ExtraBold, Ink.Mint), maxLines = 1)
             }
         }
     }
