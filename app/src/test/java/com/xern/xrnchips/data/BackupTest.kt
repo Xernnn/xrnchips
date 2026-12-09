@@ -6,6 +6,7 @@ import com.xern.xrnchips.domain.SetupPlayer
 import com.xern.xrnchips.domain.newGame
 import com.xern.xrnchips.domain.structure
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -29,9 +30,9 @@ class BackupTest {
 
     private fun Store.exported(): ByteArray {
         val file = ByteArrayOutputStream()
-        var count: Int? = -1
-        exportTo({ file }) { count = it }
-        assertTrue(count!! >= 0)
+        var result: Exported? = null
+        exportTo({ file }) { result = it }
+        assertTrue(result is Exported.Written)
         return file.toByteArray()
     }
 
@@ -137,8 +138,27 @@ class BackupTest {
     @Test
     fun aFailedWriteIsReportedAsNotExported() {
         val store = phone("one").apply { save(game, emptyList()) }
+        var result: Exported? = null
+        store.exportTo({ throw IOException("no space left") }) { result = it }
+        assertEquals(Exported.Failed, result)
+    }
+
+    /** An export that an import would refuse as too large isn't written: it would be a backup that can't come back. */
+    @Test
+    fun aBackupTooLargeToImportIsNotWritten() {
+        val store = phone("one").apply { save(game, emptyList()) }
+        val size = store.exported().size
+        var opened = false
+        var result: Exported? = null
+        store.exportTo({ opened = true; ByteArrayOutputStream() }, limit = size - 1) { result = it }
+        assertEquals(Exported.TooLarge, result)
+        assertFalse(opened)
+        // At the limit it goes, and comes back in on another phone under the same limit.
+        val file = ByteArrayOutputStream()
+        store.exportTo({ file }, limit = size) { result = it }
+        assertEquals(Exported.Written(1), result)
         var count: Int? = -1
-        store.exportTo({ throw IOException("no space left") }) { count = it }
-        assertNull(count)
+        phone("two").importFrom({ ByteArrayInputStream(file.toByteArray()) }, limit = size) { count = it }
+        assertEquals(1, count)
     }
 }
