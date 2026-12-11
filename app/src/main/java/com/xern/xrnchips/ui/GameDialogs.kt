@@ -629,7 +629,7 @@ fun ResultsDialog(game: GameState, price: Int, onPrice: (Int) -> Unit, onBack: (
         Spacer(Modifier.height(12.dp))
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Ink.Black).padding(horizontal = 14.dp, vertical = 10.dp)) {
-                ResultRow("", "Paid in", "Has", "Result", Ink.Dim, Ink.Dim, FontWeight.Medium)
+                ResultRow("", "Paid in", "Has", "Result", Ink.Dim, Ink.Dim, FontWeight.Normal)
                 standings.forEach { standing ->
                     ResultRow(
                         name = standing.name,
@@ -733,7 +733,7 @@ private fun ResultRow(name: String, paidIn: String, holds: String, net: String, 
         Text(name, style = type(16, weight, ink), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1.25f))
         Text(paidIn, style = type(15, color = ink), maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
         Text(holds, style = type(15, color = ink), maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-        Text(net, style = type(16, weight, netInk), maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.weight(1.1f))
+        Text(net, style = type(if (weight == FontWeight.Normal) 15 else 16, weight, netInk), maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.weight(1.1f))
     }
 }
 

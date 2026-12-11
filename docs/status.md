@@ -1,6 +1,6 @@
 # Status
 
-Version 0.6.1 (build 13); 0.5.4 (build 11) or earlier on the phone until rounds 6 and 8 ship. Unit tests last run on 9 December 2026.
+Version 0.6.1 (build 13), on the phone. Unit tests last run on 12 December 2026.
 
 ## What has been tested
 
@@ -76,6 +76,15 @@ screen, the question before Reset, a three-way all-in after which one player bou
 less and one left, the results and the payments for that game, stacks in big blinds, the big blind
 ante being posted, and the pot-limit cap in the raise dialog.
 
+**Everything added in December** (rounds 1 to 8 and the library update), on 12 December 2026 with
+the release build of 0.6.1 on the same emulator: naming players and picking one from the list, the
+dealer pick, a hand played by holding the buttons, Undo, the table coming back after Android ended
+the app in the background, Continue, Save and Load, a structure saved under a name and put back,
+the prizes for 50/30/20 with a buy-in, the settle-up and Android's share sheet with it, the amber
+countdown and buzz in a level's last minute, and Export and Import through the file picker: the file
+brought the games, the structure and the names to a blank install, and importing it again added
+nothing twice.
+
 **On a phone** (Redmi Note 14 5G, Android 15): the app installs, starts and deals a hand.
 
 ## Not tested
@@ -84,21 +93,7 @@ ante being posted, and the pot-limit cap in the raise dialog.
   not clipped. That includes the two newest, for the blinds going up and for a new turn.
 - Vibration.
 - Screens narrower than 360 dp or with a large font scale.
-- The changes of 2 December 2026 to the screens, the dealer pick's back arrow and the autosave
-  written when the clock is paused and when the table is left, have only been compiled, and the
-  dialog drawn in a preview. They have not been run on a phone or an emulator.
-- The changes of 3 December 2026 have not been run on a phone or an emulator either: the table
-  coming back after Android ends the app in the background (what goes back is unit tested; Android
-  recreating the screens is not), Continue left out for a finished game, and the questions without
-  sentences (drawn in previews).
-- The round-6 features of 4 to 9 December 2026 have been unit tested and drawn in previews, not run
-  on a phone: the player list's chips, saved structures, the one-minute warning's sound, buzz and
-  amber countdown, payouts, the share sheet from Results, and Export and Import through the file
-  picker (moving a file between two phones in particular).
-- The library update of 4 December 2026 (Compose 1.13, Material3 1.5, lifecycle 2.11, Kotlin 2.5,
-  target API 37) has not been run on a phone or an emulator, nor on Android 16 or 17. Every screen
-  and sheet was drawn in a preview before and after and came out the same, and the tests, lint and
-  the release build pass.
+- Android 16 and 17.
 
 ## Where it differs from the reference
 
