@@ -119,6 +119,7 @@ font with it. The main differences:
 ## Credits
 
 Uses [MiSans](https://hyperos.mi.com/font) by Xiaomi.
+The numbers are a font of their own, `xrn_hand.ttf`, drawn for the xrn apps.
 
 ## Docs
 

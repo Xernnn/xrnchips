@@ -14,6 +14,9 @@ import java.nio.ByteBuffer
 class FontTest {
     private val fonts = File("src/main/res/font").listFiles { f -> f.extension == "ttf" }.orEmpty().sortedBy { it.name }
 
+    /** The numbers' own font, which MiSans stands behind. */
+    private val numbers = File("src/main/res/font/xrn_hand.ttf")
+
     /** One TrueType file: its tables, and a glyph's outline by character. */
     private class TrueType(file: File) {
         private val b = ByteBuffer.wrap(file.readBytes())
@@ -64,12 +67,20 @@ class FontTest {
     @Test
     fun everyShippedFontDrawsAtAsItsOwnGlyph() {
         assertTrue("no fonts found in src/main/res/font", fonts.isNotEmpty())
-        for (file in fonts) {
+        for (file in fonts - numbers) {
             val font = TrueType(file)
             val at = font.glyph('@')
             val amp = font.glyph('&')
             assertNotEquals("${file.name} has no '@'", 0, at)
             assertFalse("${file.name} draws '@' as '&'", font.outline(at) == font.outline(amp))
         }
+    }
+
+    /** What it has is drawn before MiSans is asked, so it must have every figure and no letter. */
+    @Test
+    fun theNumbersFontHasFiguresAndLeavesWordsToMiSans() {
+        val font = TrueType(numbers)
+        for (c in "0123456789.,:%+") assertNotEquals("no '$c'", 0, font.glyph(c))
+        for (c in ('a'..'z') + ('A'..'Z') + listOf('@', '&', ' ')) assertTrue("'$c' belongs to MiSans", font.glyph(c) == 0)
     }
 }
