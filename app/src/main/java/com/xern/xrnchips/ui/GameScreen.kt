@@ -46,7 +46,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
@@ -80,6 +79,9 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -318,23 +320,18 @@ fun streetTitle(street: Street): String = when (street) {
 @Composable
 internal fun MenuButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val buzz = LocalBuzz.current
-    val color = if (enabled) Ink.White else Ink.Faint
-    Row(
+    Box(
         modifier
-            .height(44.dp)
+            .size(44.dp)
             .clip(CircleShape)
-            .background(if (enabled) Ink.Field else Ink.Raised)
-            .clickable(enabled = enabled) {
+            .clickable(enabled = enabled, role = Role.Button) {
                 buzz(false)
                 onClick()
             }
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("Menu", style = type(16, FontWeight.Bold, color))
-        Spacer(Modifier.width(8.dp))
-        Icon(Icons.Filled.Menu, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
-    }
+            .clearAndSetSemantics { contentDescription = "Menu" }
+            .alpha(if (enabled) 1f else 0.4f),
+        contentAlignment = Alignment.Center,
+    ) { AppMark(30.dp) }
 }
 
 // ---- The table ----

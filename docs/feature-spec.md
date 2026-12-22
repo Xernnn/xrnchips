@@ -85,7 +85,7 @@ reset.
 
 ## The table
 
-- **Top bar**: the Menu button and the street (Preflop, Flop, Turn, River; Showdown while winners
+- **Top bar**: the app's tile, which opens the menu, and the street (Preflop, Flop, Turn, River; Showdown while winners
   are picked).
 - **Seats**: each player's name, stack, and a tag with the blind they posted (SB, BB) or their last
   move on this street (Check, Call, Bet, Raise, Fold). The stack is in chips, or in big blinds
@@ -115,7 +115,7 @@ reset.
   tap on, two quick taps fire them too.
 - The screen stays on while the table is open.
 
-While the table plays out a street change or a payout the buttons are gone and Menu is dimmed.
+While the table plays out a street change or a payout the buttons are gone and the tile is dimmed.
 
 **Motion.** What changes is shown moving, so the table can follow it: a bet pops out in front of
 the player and slides into the pot when the street closes; stacks and the pot count to their new

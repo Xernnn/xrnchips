@@ -170,11 +170,14 @@ fun IconTap(
     }
 }
 
-/** The bar on top of a full screen: back on the left, the title, and room for one action on the right. */
+/** The bar on top of a full screen: back and the tile on the left, the title, and room for one action on the right. */
 @Composable
 fun Header(title: String, onBack: () -> Unit, action: (@Composable () -> Unit)? = null) {
     Box(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 6.dp)) {
-        IconTap(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack, Modifier.align(Alignment.CenterStart))
+        Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
+            IconTap(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
+            AppMark(30.dp, Modifier.padding(start = 4.dp))
+        }
         Text(title, style = type(21, FontWeight.Bold), modifier = Modifier.align(Alignment.Center))
         if (action != null) Box(Modifier.align(Alignment.CenterEnd)) { action() }
     }

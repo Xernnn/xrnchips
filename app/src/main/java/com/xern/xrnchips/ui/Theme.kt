@@ -15,9 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.em
@@ -62,12 +60,12 @@ fun felt(index: Int): Felt = felts[index.mod(felts.size)]
  */
 @OptIn(ExperimentalTextApi::class)
 val MiSans = FontFamily(
-    Font(R.font.misans_regular, FontWeight.Normal),
-    Font(R.font.misans_medium, FontWeight.Medium),
-    Font(R.font.misans_demibold, FontWeight.SemiBold),
-    Font(R.font.misans_semibold, FontWeight.Bold),
-    Font(R.font.misans_vf, FontWeight.ExtraBold, variationSettings = FontVariation.Settings(FontVariation.weight(630))),
-    Font(R.font.misans_vf, FontWeight.Black, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
+    xrnFont(R.font.misans_regular, FontWeight.Normal, 330),
+    xrnFont(R.font.misans_medium, FontWeight.Medium, 380),
+    xrnFont(R.font.misans_demibold, FontWeight.SemiBold, 450),
+    xrnFont(R.font.misans_semibold, FontWeight.Bold, 520),
+    xrnFont(R.font.misans_vf, FontWeight.ExtraBold, 630),
+    xrnFont(R.font.misans_vf, FontWeight.Black, 700),
 )
 
 /** Text in MiSans with room above and below, which Compose would otherwise trim. */
