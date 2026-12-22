@@ -16,8 +16,8 @@ android {
         applicationId = "com.xern.xrnchips"
         minSdk = 26
         targetSdk = 37
-        versionCode = 13
-        versionName = "0.6.1"
+        versionCode = 14
+        versionName = "0.7.0"
     }
 
     buildTypes {
