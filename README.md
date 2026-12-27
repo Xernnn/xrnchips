@@ -11,7 +11,7 @@ around or left in the middle and each player acts on their turn.
 It never sees the cards: at a showdown the table tells it who won each pot. No ads, no accounts, no
 network access. Games are saved on the phone, and move to another one as a file.
 
-Kotlin and Jetpack Compose. Minimum Android 8.0. Version 0.6.1 (build 13). MIT licence.
+Kotlin and Jetpack Compose. Minimum Android 8.0. Version 0.7.0 (build 14). MIT licence.
 
 ## What it does
 
@@ -55,8 +55,8 @@ phone size.
 
 | Start | Play | Table |
 | --- | --- | --- |
-| ![Start screen](docs/screenshots/start.png) | ![Play screen: stacks, blinds, rules and seats](docs/screenshots/setup.png) | ![The table on the flop, a raise to answer](docs/screenshots/table.png) |
-| Continue while an autosave waits, then Play, Load, Settings and About. | Starting chips, the blind levels, the rules, and who sits where. | The flop: bets in front of the players, the pot, and whose turn it is. |
+| ![Start screen](docs/screenshots/start.png) | ![Play screen: starting chips, blind structure and rules](docs/screenshots/setup.png) | ![The table on the flop, a raise to answer](docs/screenshots/table.png) |
+| Continue while an autosave waits, then Play, Load, Settings and About. | Starting chips, the blind levels, which can be saved by name, and the rules. Below: who sits where, and the prizes. | The flop: bets in front of the players, the pot, and whose turn it is. |
 
 | Raise | Showdown | Results |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ phone size.
 ## Build and test
 
 ```sh
-./gradlew :app:testDebugUnitTest      # 83 unit tests
+./gradlew :app:testDebugUnitTest      # 86 unit tests
 ./gradlew :app:assembleDebug          # app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:assembleRelease        # app/build/outputs/apk/release/app-release.apk
