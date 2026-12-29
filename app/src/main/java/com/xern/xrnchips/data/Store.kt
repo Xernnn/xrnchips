@@ -204,12 +204,10 @@ class Store(
         saveDir.listFiles()?.forEach { it.delete() }
     }
 
-    private fun put(game: SavedGame, done: (Boolean) -> Unit = {}) {
-        val text = json.encodeToString(SavedGame.serializer(), game)
-        disk.execute {
-            _saves.value = (_saves.value.filter { it.id != game.id } + game).ordered()
-            done(replace(File(saveDir, "${game.id}.json"), text))
-        }
+    /** Turned into text on [disk] too: at a full table that is some 100 KB, after every move. */
+    private fun put(game: SavedGame, done: (Boolean) -> Unit = {}) = disk.execute {
+        _saves.value = (_saves.value.filter { it.id != game.id } + game).ordered()
+        done(replace(File(saveDir, "${game.id}.json"), json.encodeToString(SavedGame.serializer(), game)))
     }
 
     private fun List<SavedGame>.ordered() = sortedWith(compareByDescending<SavedGame> { it.auto }.thenByDescending { it.savedAt })
