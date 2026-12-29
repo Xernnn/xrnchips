@@ -69,11 +69,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
@@ -510,8 +510,8 @@ fun WinnerDialog(
     val winner = game.player(game.winner)
     val pop = remember { Animatable(0.4f) }
     LaunchedEffect(Unit) { pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessLow)) }
-    // After it lands the cup keeps swaying a little.
-    val sway by rememberInfiniteTransition(label = "cup").animateFloat(
+    // After it lands the cup keeps swaying a little. Read where it is drawn: read here, it composed the whole dialog again at every frame.
+    val sway = rememberInfiniteTransition(label = "cup").animateFloat(
         initialValue = -7f,
         targetValue = 7f,
         animationSpec = infiniteRepeatable(tween(1300), RepeatMode.Reverse),
@@ -527,8 +527,12 @@ fun WinnerDialog(
             Prizes(prizes)
         }
         Spacer(Modifier.height(22.dp))
-        Box(Modifier.size(150.dp).scale(pop.value).clip(CircleShape).background(Ink.Raised), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.EmojiEvents, contentDescription = null, tint = Ink.Amber, modifier = Modifier.size(92.dp).rotate(sway))
+        val popped = Modifier.graphicsLayer {
+            scaleX = pop.value
+            scaleY = pop.value
+        }
+        Box(Modifier.size(150.dp).then(popped).clip(CircleShape).background(Ink.Raised), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.EmojiEvents, contentDescription = null, tint = Ink.Amber, modifier = Modifier.size(92.dp).graphicsLayer { rotationZ = sway.value })
         }
         Spacer(Modifier.height(26.dp))
         PillButton("Results", onResults, Modifier.fillMaxWidth(), icon = Icons.Filled.Leaderboard)
