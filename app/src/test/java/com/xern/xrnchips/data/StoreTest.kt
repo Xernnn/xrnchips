@@ -1,6 +1,7 @@
 package com.xern.xrnchips.data
 
 import com.xern.xrnchips.domain.GameSetup
+import com.xern.xrnchips.domain.Player
 import com.xern.xrnchips.domain.SetupPlayer
 import com.xern.xrnchips.domain.newGame
 import com.xern.xrnchips.domain.structure
@@ -47,6 +48,24 @@ class StoreTest {
         val files = File(folder.root, "saves").listFiles().orEmpty().map { it.name }
         assertEquals(1, files.size)
         assertTrue(files.single().endsWith(".json"))
+    }
+
+    @Test
+    fun aMoveIsNotHeldUpByTurningTheGameIntoText() {
+        var read = 0
+        val counted = object : AbstractList<Player>() {
+            override val size get() = game.players.size
+            override fun get(index: Int) = game.players[index].also { read++ }
+        }
+        val disk = Later()
+        val store = Store(folder.root, disk)
+        disk.runAll()
+        store.autosave(game.copy(players = counted), emptyList())
+        // The game and up to 40 earlier states were written out on the main thread, after every move.
+        assertEquals(0, read)
+        disk.runAll()
+        assertEquals(game, store.saves.value.single().state.copy(players = game.players))
+        assertTrue(read > 0)
     }
 
     @Test
