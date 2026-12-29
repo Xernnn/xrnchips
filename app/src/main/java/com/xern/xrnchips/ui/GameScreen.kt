@@ -54,6 +54,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -103,6 +104,7 @@ import com.xern.xrnchips.domain.options
 import com.xern.xrnchips.domain.raiseSpec
 import kotlinx.coroutines.delay
 import java.util.Locale
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 /** What is open over the table. */
@@ -529,6 +531,12 @@ private fun rememberPulse(): State<Float> =
         label = "pulse",
     )
 
+/**
+ * The seat's outline at [breath] (0.7 to 1): how strong its glow and its ring are, in the 255 steps
+ * a colour has. Between two of them the seat looks the same.
+ */
+internal fun outline(breath: Float): Pair<Int, Int> = (0.07f * breath * 255).roundToInt() to ((0.85f + 0.15f * breath) * 255).roundToInt()
+
 @Composable
 private fun SeatCard(player: Player, active: Boolean, bigBlind: Int, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(16.dp)
@@ -545,6 +553,9 @@ private fun SeatCard(player: Player, active: Boolean, bigBlind: Int, modifier: M
     // The turn marker fades in and then breathes. Only the seat that has it runs the pulse.
     val turn by animateFloatAsState(if (active) 1f else 0f, tween(260), label = "turn")
     val pulse = if (active) rememberPulse() else null
+    // Read through this, the seat is drawn again when the outline looks different and not at every frame,
+    // or the phone would draw without a pause for as long as anyone thinks.
+    val outline by remember(pulse) { derivedStateOf { outline(pulse?.value ?: 1f) } }
     // Seats arrive one after another around the table.
     val arrived = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
@@ -566,11 +577,11 @@ private fun SeatCard(player: Player, active: Boolean, bigBlind: Int, modifier: M
                 drawContent()
                 if (turn > 0f) {
                     // A glow that fades inwards from the edge (thin strokes piled up, each a little wider), then a thick solid ring on it.
-                    val breath = pulse?.value ?: 1f
+                    val (glow, ring) = outline
                     for (step in 1..6) {
                         val halo = (4 + step * 2).dp.toPx()
                         drawRoundRect(
-                            color = Ink.Mint.copy(alpha = 0.07f * turn * breath),
+                            color = Ink.Mint.copy(alpha = glow / 255f * turn),
                             topLeft = Offset(halo / 2, halo / 2),
                             size = Size(size.width - halo, size.height - halo),
                             cornerRadius = CornerRadius(16.dp.toPx() - halo / 2),
@@ -579,7 +590,7 @@ private fun SeatCard(player: Player, active: Boolean, bigBlind: Int, modifier: M
                     }
                     val stroke = 4.5f.dp.toPx()
                     drawRoundRect(
-                        color = Ink.Mint.copy(alpha = turn * (0.85f + 0.15f * breath)),
+                        color = Ink.Mint.copy(alpha = ring / 255f * turn),
                         topLeft = Offset(stroke / 2, stroke / 2),
                         size = Size(size.width - stroke, size.height - stroke),
                         cornerRadius = CornerRadius(16.dp.toPx() - stroke / 2),
