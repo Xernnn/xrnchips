@@ -16,8 +16,8 @@ android {
         applicationId = "com.xern.xrnchips"
         minSdk = 26
         targetSdk = 37
-        versionCode = 15
-        versionName = "0.7.1"
+        versionCode = 16
+        versionName = "0.7.2"
     }
 
     buildTypes {
@@ -39,6 +39,23 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    // TableModelTest starts the app itself, with its sounds.
+    testOptions { unitTests.isIncludeAndroidResources = true }
+}
+
+// Robolectric's Android jar, resolved by Gradle, so CI's Gradle cache keeps it, and handed to it offline.
+val robolectricJars: Configuration = configurations.create("robolectricJars")
+val robolectricDir = layout.buildDirectory.dir("robolectric-jars")
+val copyRobolectricJars = tasks.register<Copy>("copyRobolectricJars") {
+    from(robolectricJars)
+    into(robolectricDir)
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(copyRobolectricJars)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricDir.get().asFile.path)
 }
 
 dependencies {
@@ -54,4 +71,6 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    robolectricJars(libs.robolectric.android.all) { isTransitive = false }
 }

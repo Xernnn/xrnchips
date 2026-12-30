@@ -66,7 +66,7 @@ phone size.
 ## Build and test
 
 ```sh
-./gradlew :app:testDebugUnitTest      # 86 unit tests
+./gradlew :app:testDebugUnitTest      # 91 unit tests
 ./gradlew :app:assembleDebug          # app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:assembleRelease        # app/build/outputs/apk/release/app-release.apk
@@ -90,7 +90,7 @@ The sound effects are generated, not recorded. To change them, edit and rerun
 ## Layout
 
 - `app/src/main/java/com/xern/xrnchips/domain`: the rules as pure functions over one state value.
-  No Android in here; this is what the unit tests cover.
+  No Android in here; this is what most of the unit tests cover.
 - `.../data`: settings, the Play screen, the player list, saved structures, the autosave and saved
   games as JSON files, and the backup file; the sounds.
 - `.../ui`: the screens. `TableModel` paces the steps the table takes by itself and keeps what

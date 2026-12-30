@@ -316,9 +316,10 @@ class TableModel(app: Application, saved: SavedStateHandle) : AndroidViewModel(a
         }
     }
 
+    /** Also in the middle of a step: opening the game again plays the step out. The dealer pick isn't kept here. */
     private fun autosave() {
         val now = game ?: return
-        if (busy || now.phase == Phase.DEALER) return
+        if (now.phase == Phase.DEALER) return
         store.autosave(now, history)
     }
 

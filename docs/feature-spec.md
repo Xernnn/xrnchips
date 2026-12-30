@@ -314,7 +314,8 @@ is left out. An export that would be over 64 MB (some 400 full-table saves with 
 not written, and the empty file the picker made is deleted.
 
 The autosave is rewritten after every move, when the clock is paused or resumed, when the table
-is left and when the app goes to the background.
+is left and when the app goes to the background, also while the table deals or pays a pot by
+itself: opened again, it plays that out.
 
 When Android ends the app in the background while the table is open, opening it again goes
 straight back to the table: the autosave with its Undo history, its clock run on by the time since
