@@ -47,6 +47,9 @@ Version 0.6.1 (build 13), on the phone. Unit tests last run on 12 December 2026.
 - `ReopenTest` covers what goes back on the table after Android ends the app in the background:
   the autosave with the time away counted on its clock (a level used up, a paused clock, a clock
   set back, a finished game), the dealer pick rather than the game before it, and nothing kept.
+- `TableModelTest` runs the table itself, on Robolectric: a hand's last move kept when the app is
+  left before the pot is paid, and, over 200 random games, a game left in the middle of a step
+  coming to the same state as one played on, with every chip accounted for.
 - `LedgerTest` covers settling up: that the payments square everyone, that they are as few as
   possible in a case where pairing the biggest loser with the biggest winner is not, 300 random
   sets of results, money that still adds up after rounding, and the shared settle-up text.
