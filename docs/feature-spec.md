@@ -296,10 +296,10 @@ cards that make the hand are bright; the rest are faded.
 
 ## Load
 
-The autosave first, then the saved games from newest to oldest. Each shows when it was saved, the
-street, pot, blinds, ante if any, hand number, and every player's stack. **Play** opens it at the
-table where it stopped, with its Undo history. **Delete** asks first. The bin (top right) deletes
-all of them, autosave included, after asking.
+The autosave first, then the saved games from newest to oldest. Each shows when it was saved (with
+the year, in another one), the street, pot, blinds, ante if any, hand number, and every player's
+stack. **Play** opens it at the table where it stopped, with its Undo history. **Delete** asks
+first. The bin (top right) deletes all of them, autosave included, after asking.
 
 **Export** (top right) writes every saved game, the autosave, the player list and the saved
 structures to one file, `xrnchips-<date>.json`, wherever Android's file picker says. **Import**
