@@ -28,8 +28,9 @@ Version 0.6.1 (build 13), on the phone. Unit tests last run on 12 December 2026.
   and that the showdown's pots add up and each has a live winner.
 - `StoreTest` covers a save being on the disk before it is reported saved, a failed write that
   leaves nothing half written, reading the saved games off the opening thread, saves and deletes
-  made before that read is done, the autosave asked for as the app opens coming from the disk, and
-  the player list and saved structures surviving a restart.
+  made before that read is done, the autosave asked for as the app opens coming from the disk, the
+  one game kept when another takes the autosave's place, and the player list and saved structures
+  surviving a restart.
 - `RosterTest` covers the player list: newest first, the length limit, one name whatever the
   capitals, and which names a seat is offered.
 - `StructureTest` covers what a saved structure keeps and leaves, one from another version with no
@@ -49,7 +50,8 @@ Version 0.6.1 (build 13), on the phone. Unit tests last run on 12 December 2026.
   set back, a finished game), the dealer pick rather than the game before it, and nothing kept.
 - `TableModelTest` runs the table itself, on Robolectric: a hand's last move kept when the app is
   left before the pot is paid, and, over 200 random games, a game left in the middle of a step
-  coming to the same state as one played on, with every chip accounted for.
+  coming to the same state as one played on, with every chip accounted for; and what is kept of a
+  game that another takes the place of.
 - `LedgerTest` covers settling up: that the payments square everyone, that they are as few as
   possible in a case where pairing the biggest loser with the biggest winner is not, 300 random
   sets of results, money that still adds up after rounding, and the shared settle-up text.

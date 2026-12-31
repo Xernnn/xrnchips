@@ -2,6 +2,7 @@ package com.xern.xrnchips.data
 
 import com.xern.xrnchips.domain.GameSetup
 import com.xern.xrnchips.domain.GameState
+import com.xern.xrnchips.domain.Phase
 import com.xern.xrnchips.domain.Structure
 import com.xern.xrnchips.domain.forgetting
 import com.xern.xrnchips.domain.keeping
@@ -58,6 +59,13 @@ data class SavedGame(
     val state: GameState,
     val history: List<GameState> = emptyList(),
 )
+
+/** Whether there is a game here to lose: not one that is over, nor one dealt without a move made since. */
+internal fun SavedGame.unfinished(): Boolean =
+    state.phase != Phase.DEALER && state.phase != Phase.GAME_OVER && (history.isNotEmpty() || state.hand > 1)
+
+/** The same table, whatever its clock says. */
+private fun GameState.sameTable(other: GameState) = copy(secondsLeft = 0, paused = false) == other.copy(secondsLeft = 0, paused = false)
 
 /**
  * The game as it stands [now]: its clock has run on by the time since it was written, as it runs
@@ -145,8 +153,29 @@ class Store(
         write(File(dir, STRUCTURES), structureList, next)
     }
 
-    fun autosave(state: GameState, history: List<GameState>) =
-        put(SavedGame(AUTOSAVE, System.currentTimeMillis(), auto = true, state = state, history = history.takeLast(KEPT_HISTORY)))
+    fun autosave(state: GameState, history: List<GameState>) = put(autosaveOf(state, history))
+
+    private fun autosaveOf(state: GameState, history: List<GameState>) =
+        SavedGame(AUTOSAVE, System.currentTimeMillis(), auto = true, state = state, history = history.takeLast(KEPT_HISTORY))
+
+    /**
+     * The first autosave of another game than the one the autosave holds. That one, if it is
+     * [unfinished] and not already saved as it stands, stays as a game saved by hand would, so one
+     * dealt or loaded over by mistake isn't lost. Only the last such is kept: the one before it goes,
+     * once this one and the new autosave are on the disk.
+     */
+    fun autosaveAnother(state: GameState, history: List<GameState>) {
+        val next = autosaveOf(state, history)
+        disk.execute {
+            val saves = _saves.value
+            val replaced = saves.firstOrNull { it.auto }?.takeIf { old ->
+                old.unfinished() && saves.none { !it.auto && it.state.sameTable(old.state) }
+            }?.let { it.copy(id = "save-${it.savedAt}$REPLACED", auto = false) }
+            val kept = replaced != null && putNow(replaced)
+            putNow(next)
+            if (kept) saves.filter { it.id.endsWith(REPLACED) && it.id != replaced?.id }.forEach { deleteNow(it.id) }
+        }
+    }
 
     /** Hands [done] the autosave on [disk], so one asked for as the app opens comes once the saves are read. */
     fun autosaved(done: (SavedGame?) -> Unit) = disk.execute { done(_saves.value.firstOrNull { it.auto }) }
@@ -194,7 +223,10 @@ class Store(
         done(kept.size)
     }
 
-    fun delete(id: String) = disk.execute {
+    fun delete(id: String) = disk.execute { deleteNow(id) }
+
+    /** On [disk] only. */
+    private fun deleteNow(id: String) {
         _saves.value = _saves.value.filter { it.id != id }
         File(saveDir, "$id.json").delete()
     }
@@ -205,9 +237,12 @@ class Store(
     }
 
     /** Turned into text on [disk] too: at a full table that is some 100 KB, after every move. */
-    private fun put(game: SavedGame, done: (Boolean) -> Unit = {}) = disk.execute {
+    private fun put(game: SavedGame, done: (Boolean) -> Unit = {}) = disk.execute { done(putNow(game)) }
+
+    /** On [disk] only. Whether [game] reached it. */
+    private fun putNow(game: SavedGame): Boolean {
         _saves.value = (_saves.value.filter { it.id != game.id } + game).ordered()
-        done(replace(File(saveDir, "${game.id}.json"), json.encodeToString(SavedGame.serializer(), game)))
+        return replace(File(saveDir, "${game.id}.json"), json.encodeToString(SavedGame.serializer(), game))
     }
 
     private fun List<SavedGame>.ordered() = sortedWith(compareByDescending<SavedGame> { it.auto }.thenByDescending { it.savedAt })
@@ -252,5 +287,8 @@ class Store(
         const val STRUCTURES = "structures.json"
         const val AUTOSAVE = "autosave"
         const val KEPT_HISTORY = 40
+
+        /** Ends the name of a save kept from the autosave when another game took its place. */
+        const val REPLACED = "r"
     }
 }

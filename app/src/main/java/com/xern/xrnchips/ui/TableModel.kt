@@ -90,6 +90,9 @@ class TableModel(app: Application, saved: SavedStateHandle) : AndroidViewModel(a
     private var stepping: Job? = null
     private var notice: Job? = null
 
+    /** Whether the autosave still holds another game than the one on the table, which its first autosave replaces. */
+    private var another = false
+
     /**
      * The dealer pick that was open when Android ended the app, from the state Android keeps with
      * the screens: the autosave still holds the game before it. Used once, by [reopen].
@@ -125,15 +128,15 @@ class TableModel(app: Application, saved: SavedStateHandle) : AndroidViewModel(a
 
     fun start(setup: GameSetup) {
         store.rememberPlayers(setup.players.map { it.name })
-        open(newGame(setup), emptyList())
+        open(newGame(setup), emptyList(), another = true)
     }
 
-    fun resume(saved: SavedGame) = open(saved.state.withLedger(), saved.history)
+    fun resume(saved: SavedGame) = open(saved.state.withLedger(), saved.history, another = !saved.auto)
 
     /** Back to the dealer pick with the players and stacks the game began with. */
     fun restart() {
         val now = game ?: return
-        open(now.restarted(), emptyList())
+        open(now.restarted(), emptyList(), another = true)
     }
 
     /**
@@ -143,7 +146,7 @@ class TableModel(app: Application, saved: SavedStateHandle) : AndroidViewModel(a
     fun reopen(done: (Boolean) -> Unit) {
         store.autosaved { autosave ->
             main.post {
-                if (game == null) reopened(dealerPick, autosave, System.currentTimeMillis())?.let { (state, past) -> open(state, past) }
+                if (game == null) reopened(dealerPick, autosave, System.currentTimeMillis())?.let { (state, past) -> open(state, past, another = dealerPick != null) }
                 dealerPick = null
                 done(game != null)
             }
@@ -217,7 +220,8 @@ class TableModel(app: Application, saved: SavedStateHandle) : AndroidViewModel(a
     /** The clock moves without a move being made, so the autosave is refreshed when the app is left. */
     fun flush() = autosave()
 
-    private fun open(state: GameState, past: List<GameState>) {
+    private fun open(state: GameState, past: List<GameState>, another: Boolean) {
+        this.another = another
         stepping?.cancel()
         history.clear()
         history.addAll(past)
@@ -320,7 +324,8 @@ class TableModel(app: Application, saved: SavedStateHandle) : AndroidViewModel(a
     private fun autosave() {
         val now = game ?: return
         if (now.phase == Phase.DEALER) return
-        store.autosave(now, history)
+        if (another) store.autosaveAnother(now, history) else store.autosave(now, history)
+        another = false
     }
 
     private fun play(sfx: Sfx) {
