@@ -87,6 +87,94 @@ class TableModelTest {
         after.gone()
     }
 
+    /** Every save under Load once the disk is done, the autosave first: who plays, and the hand it is in. */
+    private fun saves(): List<Pair<String, Int>> {
+        kept()
+        return app.store.saves.value.map { save -> save.state.players.joinToString(" ") { it.name } to save.state.hand }
+    }
+
+    private fun TableModel.deal(vararg names: String) {
+        start(GameSetup(players = names.mapIndexed { i, name -> SetupPlayer(i * 4, name) }))
+        dealer(0)
+    }
+
+    /** One hand of two: the first raises, the other folds. */
+    private fun TableModel.hand() {
+        raise(100)
+        fold()
+        playOut(this)
+    }
+
+    @Test
+    fun anUnfinishedGameDealtOverOrLoadedOverIsKeptAsOneSave() {
+        val table = table()
+        table.deal("Ann", "Bob")
+        table.hand()
+        table.save {}
+        table.hand()
+        table.close()
+        assertEquals(listOf("Ann Bob" to 3, "Ann Bob" to 2), saves())
+        val byHand = app.store.saves.value.last()
+
+        // Play instead of Continue: the dealer pick leaves the game where it was, the first deal keeps it.
+        table.deal("Cat", "Dan")
+        assertEquals(listOf("Cat Dan" to 1, "Ann Bob" to 3, "Ann Bob" to 2), saves())
+        val replaced = app.store.saves.value[1]
+        assertFalse(replaced.auto)
+        assertTrue("with its Undo", replaced.history.isNotEmpty())
+
+        // Seen at once: the game just dealt holds nothing to keep, and the evening's is still there.
+        table.close()
+        table.resume(replaced)
+        assertEquals(listOf("Ann Bob" to 3, "Ann Bob" to 3, "Ann Bob" to 2), saves())
+        table.undo()
+        assertEquals("the hand before it can still be undone", 2, table.game!!.hand)
+        table.fold()
+        playOut(table)
+        table.hand()
+        table.close()
+
+        // Loading the game saved by hand over it keeps it as it now stands, and only it.
+        table.resume(byHand)
+        assertEquals(listOf("Ann Bob" to 2, "Ann Bob" to 4, "Ann Bob" to 2), saves())
+        table.gone()
+    }
+
+    @Test
+    fun continueKeepsNothingAndNorDoesAFinishedGame() {
+        val table = table()
+        table.deal("Ann", "Bob")
+        table.hand()
+        table.close()
+        table.resume(app.store.saves.value.single())
+        table.hand()
+        assertEquals("the same game goes on", listOf("Ann Bob" to 3), saves())
+        // All in, and the smaller stack loses and gives up.
+        val (loser, winner) = table.game!!.players.sortedBy { it.chips + it.total }.map { it.seat }
+        table.raise(table.game!!.raiseSpec()!!.max)
+        table.checkOrCall()
+        playOut(table)
+        table.award(table.game!!.pots.map { listOf(winner) })
+        playOut(table)
+        table.giveUp(loser)
+        assertEquals(Phase.GAME_OVER, table.game!!.phase)
+        table.deal("Cat", "Dan")
+        assertEquals(listOf("Cat Dan" to 1), saves())
+        table.gone()
+    }
+
+    @Test
+    fun aRestartKeepsTheGameItEnds() {
+        val table = table()
+        table.deal("Ann", "Bob")
+        table.hand()
+        table.restart()
+        assertEquals("until a dealer is picked nothing has changed", listOf("Ann Bob" to 2), saves())
+        table.dealer(4)
+        assertEquals(listOf("Ann Bob" to 1, "Ann Bob" to 2), saves())
+        table.gone()
+    }
+
     private fun randomSetup(r: Random): GameSetup {
         val big = listOf(2, 10, 50).random(r)
         val byHands = r.nextBoolean()

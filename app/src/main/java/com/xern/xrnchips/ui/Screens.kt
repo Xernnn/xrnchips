@@ -361,10 +361,17 @@ internal fun handFacts(state: GameState): List<Pair<String, String>> = buildList
 /** Every player's stack on a saved game's card. */
 internal fun stackFacts(state: GameState): List<Pair<String, String>> = state.players.map { it.name to it.chips.grouped() }
 
+/** When a game was saved: "Thu, Dec 31  21:40", with its year, "Thu, Dec 31 2026  21:40", when that isn't the year it is [now]. */
+internal fun savedTime(at: Long, now: Long): String {
+    fun written(pattern: String, millis: Long) = SimpleDateFormat(pattern, Locale.getDefault()).format(Date(millis))
+    val day = if (written("yyyy", at) == written("yyyy", now)) "EEE, MMM d" else "EEE, MMM d yyyy"
+    return written("$day  HH:mm", at)
+}
+
 @Composable
 private fun SaveCard(save: SavedGame, onPlay: () -> Unit, onDelete: () -> Unit) {
     val state = save.state
-    val time = remember(save.savedAt) { SimpleDateFormat("EEE, MMM d  HH:mm", Locale.getDefault()).format(Date(save.savedAt)) }
+    val time = remember(save.savedAt) { savedTime(save.savedAt, System.currentTimeMillis()) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (save.auto) {
             Text("Autosave", style = type(23, FontWeight.Bold))
